@@ -1,0 +1,19 @@
+import Dashboard from "@/components/Dashboard";
+
+export function generateStaticParams() {
+  return [
+    { slug: ["overview"] },
+    { slug: ["orchestration"] },
+    { slug: ["alerts"] },
+    { slug: ["campaigns"] },
+    { slug: ["audit"] },
+    { slug: ["settings"] },
+    { slug: ["dashboard"] },
+    { slug: ["simulator"] },
+    { slug: ["logs"] },
+  ];
+}
+
+export default function AdminSlugPage() {
+  return <Dashboard />;
+}
