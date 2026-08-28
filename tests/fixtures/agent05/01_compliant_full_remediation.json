@@ -1,0 +1,48 @@
+{
+  "description": "Happy path. Every diagnostic produced a matching auto-executed receipt, so len(diagnostics) == len(action_receipts) and the run is graded 100% SLA COMPLIANT. Exercises the audit-trail build, the risk sum, and the run id.",
+  "ingest_stats": {
+    "records_ingested": 5000,
+    "total_spend": 48210.75,
+    "total_clicks": 91234,
+    "source": "client_nike.csv"
+  },
+  "ml_stats": {
+    "anomalies_detected": 3,
+    "anomaly_rate_percent": 0.06,
+    "contamination": 0.15
+  },
+  "diagnostics": [
+    { "id": "CMP_0001", "primary_action": "Pause Campaign Ad Budget", "financial_risk_usd": 1500.0 },
+    { "id": "CMP_0002", "primary_action": "Deploy Bot Shield & IP Block", "financial_risk_usd": 2000.0 },
+    { "id": "CMP_0004", "primary_action": "Lower Target CPA Bids & CPC Caps", "financial_risk_usd": 775.0 }
+  ],
+  "action_receipts": [
+    {
+      "action_id": "ACT_CMP_0001_11111",
+      "record_id": "CMP_0001",
+      "action_name": "Pause Campaign Ad Budget",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 11:59:58",
+      "mitigated_risk_usd": 1500.0,
+      "message": "Successfully executed policy action: 'Pause Campaign Ad Budget'"
+    },
+    {
+      "action_id": "ACT_CMP_0002_22222",
+      "record_id": "CMP_0002",
+      "action_name": "Deploy Bot Shield & IP Block",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 11:59:59",
+      "mitigated_risk_usd": 2000.0,
+      "message": "Successfully executed policy action: 'Deploy Bot Shield & IP Block'"
+    },
+    {
+      "action_id": "ACT_CMP_0004_33333",
+      "record_id": "CMP_0004",
+      "action_name": "Lower Target CPA Bids & CPC Caps",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 775.0,
+      "message": "Successfully executed policy action: 'Lower Target CPA Bids & CPC Caps'"
+    }
+  ]
+}

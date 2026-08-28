@@ -932,8 +932,21 @@ class CampaignSimulator:
         # Dynamic active alerts calculation (Clean Slate when healthy, Populated when anomaly is active)
         active_alerts = []
         if (self.active_anomaly != "NONE" or (latest_tick.get("is_anomaly") and self.latest_diagnostic)) and self.active_remediation == "NONE":
-            diag = self.latest_diagnostic
             scenario_name = self.active_anomaly if self.active_anomaly != "NONE" else latest_tick.get("active_anomaly", "OUTLIER")
+
+            # A scenario with no branch in step() leaves latest_diagnostic unset,
+            # and this used to dereference None -- so injecting ANY unrecognised
+            # scenario returned a 500 from /api/mock/inject. Fall back to a
+            # generic diagnostic so new scenarios degrade instead of crashing.
+            diag = self.latest_diagnostic or {
+                "anomaly_id": f"INC-{scenario_name}-{self.tick_counter}",
+                "title": scenario_name.replace("_", " ").title(),
+                "severity": "🔴 CRITICAL",
+                "root_cause": f"Injected scenario '{scenario_name}' is active on the live stream.",
+                "primary_action": "Review Campaign Telemetry",
+                "secondary_actions": ["Inspect Destination URL Health"],
+                "financial_risk_usd": 0.0,
+            }
             prescriptions = [f"⚡ {diag.get('primary_action', 'Execute Emergency Policy')}"]
             for sec in diag.get("secondary_actions", []):
                 prescriptions.append(f"🔒 {sec}")

@@ -1,0 +1,86 @@
+{
+  "description": "Boundary probe. Every threshold in the ladder is tested at its exact value (which must NOT trigger, since all comparisons are strict) and one ulp above it (which must). This fixture deliberately has no campaign_id COLUMN, so item_id falls back to `date` -- note the fallback keys off column absence, not a null value, because Series.get returns the stored NaN when the column exists. The final row carries a null spend to capture how the agent behaves on missing numerics.",
+  "records": [
+    {
+      "date": "2026-05-01",
+      "spend": 1000.0,
+      "clicks": 100,
+      "conversions": 0,
+      "cpa_$": 50.0,
+      "is_anomaly": true,
+      "_expected_branch": "spend == 1000 is NOT > 1000 -> falls through to STATISTICAL_OUTLIER"
+    },
+    {
+      "date": "2026-05-02",
+      "spend": 1000.01,
+      "clicks": 10,
+      "conversions": 0,
+      "cpa_$": 0.0,
+      "is_anomaly": true,
+      "_expected_branch": "spend just over 1000 with 0 conversions -> LANDING_PAGE_OR_GATEWAY_OUTAGE"
+    },
+    {
+      "date": "2026-05-03",
+      "spend": 50.0,
+      "clicks": 5000,
+      "conversions": 1,
+      "cpa_$": 50.0,
+      "is_anomaly": true,
+      "_expected_branch": "clicks == 5000 is NOT > 5000 -> STATISTICAL_OUTLIER"
+    },
+    {
+      "date": "2026-05-04",
+      "spend": 99.99,
+      "clicks": 5001,
+      "conversions": 2,
+      "cpa_$": 49.99,
+      "is_anomaly": true,
+      "_expected_branch": "clicks over 5000 and spend under 100 -> BOT_FARM_TRAFFIC"
+    },
+    {
+      "date": "2026-05-05",
+      "spend": 200.0,
+      "clicks": 10,
+      "conversions": 10000,
+      "cpa_$": 0.02,
+      "is_anomaly": true,
+      "_expected_branch": "conversions == 10000 is NOT > 10000 -> STATISTICAL_OUTLIER"
+    },
+    {
+      "date": "2026-05-06",
+      "spend": 200.0,
+      "clicks": 10,
+      "conversions": 10001,
+      "cpa_$": 0.02,
+      "is_anomaly": true,
+      "_expected_branch": "conversions over 10000 -> GTM_TAG_LOOP"
+    },
+    {
+      "date": "2026-05-07",
+      "spend": 500.0,
+      "clicks": 10,
+      "conversions": 5,
+      "cpa_$": 100.0,
+      "is_anomaly": true,
+      "_expected_branch": "cpa == 100 is NOT > 100 -> STATISTICAL_OUTLIER"
+    },
+    {
+      "date": "2026-05-08",
+      "spend": 500.0,
+      "clicks": 10,
+      "conversions": 30,
+      "cpa_$": 100.01,
+      "is_anomaly": true,
+      "_expected_branch": "cpa over 100 -> CPA_ESCALATION with wasted = max(500 - 750, 0) clamped to 0.0"
+    },
+    {
+      "date": "2026-05-09",
+      "spend": null,
+      "clicks": 10,
+      "conversions": 3,
+      "cpa_$": 30.0,
+      "is_anomaly": true,
+      "_expected_branch": "null spend -> every comparison against NaN is False -> STATISTICAL_OUTLIER"
+    }
+  ]
+}

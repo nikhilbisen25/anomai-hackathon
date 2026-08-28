@@ -1,0 +1,41 @@
+# Build context is the repository root.
+#   docker build -f deploy/Dockerfile.frontend -t frontend .
+#
+# frontend/next.config.ts sets output: "export" when NODE_ENV=production, so the
+# production build is a static bundle with no Node server. It is served by nginx,
+# which also reverse-proxies /api/* to the api service. That proxy is what keeps
+# the dashboard's existing relative fetch("/api/...") calls working unchanged --
+# the next.config.ts rewrite to 127.0.0.1:8000 does not survive a static export.
+
+FROM node:22-alpine AS build
+
+WORKDIR /app
+
+RUN corepack enable
+
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY frontend/ ./
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN pnpm build
+
+# ---------------------------------------------------------------------------
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+
+# This base already runs as UID 101 and listens above 1024, which is what Cloud
+# Run wants. PORT is overridden by Cloud Run at runtime.
+ENV PORT=8080
+ENV API_BASE_URL=http://127.0.0.1:8000
+
+# Substitute only these two, so nginx's own $uri / $host stay literal.
+# (No trailing regex anchor: a bare $ at end of a Dockerfile ENV is ambiguous.)
+ENV NGINX_ENVSUBST_FILTER="^(PORT|API_BASE_URL)"
+
+COPY --from=build /app/out /usr/share/nginx/html
+COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+
+EXPOSE 8080

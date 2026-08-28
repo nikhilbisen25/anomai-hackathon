@@ -17,7 +17,7 @@ const incidents: IncidentItem[] = [
   {
     id: "INC-8492",
     name: "Payment Gateway 500 Outage in CMP_0002",
-    description: "Google Ads API v16 auto-dispatched pause in 1.4s",
+    description: "Budget pause recorded and signed — receipt ready for ad-platform write-back",
     time: "Just now",
     icon: "🚨",
     color: "bg-red-500/10 text-red-500 border-red-500/30",
@@ -44,7 +44,7 @@ const incidents: IncidentItem[] = [
   {
     id: "ACT-94821",
     name: "SHA-256 Non-Repudiable Receipt Generated",
-    description: "Hash 7f3a91ce sealed to immutable SOC2 ledger",
+    description: "Action receipt signed with a SHA-256 hash and written to the audit trail",
     time: "12m ago",
     icon: "🔒",
     color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",

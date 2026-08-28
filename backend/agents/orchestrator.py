@@ -32,6 +32,45 @@ except ImportError:
 
 from backend.integrations.live_fetcher import fetch_and_analyze_live_web_data
 
+_TRUTHY = {"1", "true", "yes", "on"}
+
+
+def _adk_diagnostics_enabled() -> bool:
+    """Feature flag for the Agent_03 Google ADK migration. Defaults to false.
+
+    Read per call rather than cached at import so the flag can be flipped in a
+    running process and in tests.
+    """
+    return os.environ.get("ADK_DIAGNOSTICS_ENABLED", "false").strip().lower() in _TRUTHY
+
+
+def _adk_governance_enabled() -> bool:
+    """Feature flag for the Agent_05 Google ADK migration. Defaults to false.
+
+    Read per call rather than cached at import so the flag can be flipped in a
+    running process and in tests.
+    """
+    return os.environ.get("ADK_GOVERNANCE_ENABLED", "false").strip().lower() in _TRUTHY
+
+
+def _vertex_diagnostics_enabled() -> bool:
+    """Feature flag for model-generated root-cause narratives. Defaults to false.
+
+    Delegates to the integration module so the flag has exactly one definition.
+    """
+    from backend.integrations import vertex_diagnostics
+
+    return vertex_diagnostics.is_enabled()
+
+
+def _adk_remediation_enabled() -> bool:
+    """Feature flag for the Agent_04 Google ADK migration. Defaults to false.
+
+    Read per call rather than cached at import so the flag can be flipped in a
+    running process and in tests.
+    """
+    return os.environ.get("ADK_REMEDIATION_ENABLED", "false").strip().lower() in _TRUTHY
+
 
 class AgentNode:
     """Represents a single agent in the multi-agent orchestration execution flow."""
@@ -259,6 +298,110 @@ class RootCauseDiagnosticsAgent:
             description="Performs heuristic & LLM root cause analysis, calculates financial budget at risk, and prioritizes remediation."
         )
 
+    def _diagnose_via_adk(self, anomalies_df) -> tuple:
+        """Delegate classification to the Google ADK implementation.
+
+        Imported lazily so the default (flag-off) path does not require the
+        google-adk package to be installed.
+        """
+        from backend.agents import diagnostics_adk
+
+        def _native(value):
+            # pandas hands back numpy scalars; ADK session state wants plain
+            # Python. NaN stays a float NaN, which the ladder relies on.
+            item = getattr(value, "item", None)
+            if callable(item) and not isinstance(value, (str, bytes)):
+                try:
+                    return value.item()
+                except (ValueError, AttributeError):
+                    return value
+            return value
+
+        entries = [
+            {
+                "index": _native(idx),
+                "row": {str(k): _native(v) for k, v in row.to_dict().items()},
+            }
+            for idx, row in anomalies_df.iterrows()
+        ]
+
+        result = diagnostics_adk.run_diagnostics(entries)
+        for line in result["logs"]:
+            self.node.log(line)
+        return result["diagnostics"], result["total_financial_risk_usd"]
+
+    def _enrich_with_vertex(self, diagnostics_list, anomalies_df) -> int:
+        """Replace deterministic root_cause prose with a model-generated narrative.
+
+        Only `root_cause` and `narrative` are touched, plus a `diagnosis_source`
+        provenance marker. `category`, `severity`, `primary_action` and
+        `financial_risk_usd` stay deterministic on purpose: Agent_04 dispatches
+        on primary_action and Agent_05 audits the result, so letting a model set
+        them would make the audit chain unauditable and could dispatch a
+        hallucinated action code.
+
+        Per-item failures are absorbed -- an anomaly the model could not explain
+        simply keeps its rules-engine wording.
+        """
+        from backend.integrations import vertex_diagnostics
+
+        cap = vertex_diagnostics.max_items()
+        if cap <= 0:
+            return 0
+
+        rows = [row for _, row in anomalies_df.iterrows()]
+
+        def metric(position, name):
+            if position >= len(rows):
+                return None
+            try:
+                return rows[position].get(name)
+            except Exception:
+                return None
+
+        # Worst first: severity_level 1 is CRITICAL, then by money at risk.
+        # Capped because the detector can flag a hundred-plus anomalies and
+        # explaining all of them is neither affordable nor useful.
+        chosen = sorted(
+            range(len(diagnostics_list)),
+            key=lambda i: (
+                diagnostics_list[i].get("severity_level", 9),
+                -float(diagnostics_list[i].get("financial_risk_usd") or 0.0),
+            ),
+        )[:cap]
+
+        contexts = [
+            {
+                "id": diagnostics_list[i].get("id"),
+                "category": diagnostics_list[i].get("category"),
+                "severity": diagnostics_list[i].get("severity"),
+                "primary_action": diagnostics_list[i].get("primary_action"),
+                "source_channel": metric(i, "source_channel") or "paid",
+                "use_case": metric(i, "use_case"),
+                "timestamp": metric(i, "timestamp"),
+                "spend": metric(i, "spend"),
+                "clicks": metric(i, "clicks"),
+                "conversions": metric(i, "conversions"),
+                "cpa": metric(i, "cpa_$"),
+            }
+            for i in chosen
+        ]
+
+        results = vertex_diagnostics.enrich_many(contexts)
+
+        enriched = 0
+        for index, result in zip(chosen, results):
+            if not result:
+                continue
+            diag = diagnostics_list[index]
+            diag["root_cause"] = result["root_cause"]
+            if "narrative" in result:
+                diag["narrative"] = result["narrative"]
+            diag["diagnosis_source"] = "gemini"
+            enriched += 1
+
+        return enriched
+
     def execute(self, df_with_anomalies: pd.DataFrame) -> List[Dict[str, Any]]:
         self.node.status = "RUNNING"
         self.node.start_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
@@ -271,7 +414,18 @@ class RootCauseDiagnosticsAgent:
         diagnostics_list = []
         total_risk_spend = 0.0
 
-        for idx, row in anomalies_df.iterrows():
+        # ADK_DIAGNOSTICS_ENABLED (default false) routes classification through
+        # the Google ADK runtime in backend/agents/diagnostics_adk.py. When it is
+        # on, the ladder below iterates an empty sequence and is skipped, so the
+        # two implementations never both run. Everything after the loop --
+        # output_payload, insights, node lifecycle -- is shared by both paths.
+        if _adk_diagnostics_enabled():
+            diagnostics_list, total_risk_spend = self._diagnose_via_adk(anomalies_df)
+            rows_to_diagnose = []
+        else:
+            rows_to_diagnose = anomalies_df.iterrows()
+
+        for idx, row in rows_to_diagnose:
             spend = float(row.get("spend", 0))
             clicks = float(row.get("clicks", 0))
             conv = float(row.get("conversions", 0))
@@ -363,6 +517,17 @@ class RootCauseDiagnosticsAgent:
             self.node.log(f"Diagnosed {item_id}: [{diag['severity']}] {diag['title']} | Risk: ${diag['financial_risk_usd']:,.2f}")
             diagnostics_list.append(diag)
 
+        # VERTEX_DIAGNOSTICS_ENABLED (default false) swaps the deterministic
+        # root-cause wording for a Gemini-generated one. Structural fields are
+        # untouched, so with the flag off this agent is byte-identical to before.
+        if _vertex_diagnostics_enabled() and diagnostics_list:
+            self.node.log(f"Requesting Gemini root-cause narratives for {len(diagnostics_list)} anomalies...")
+            enriched = self._enrich_with_vertex(diagnostics_list, anomalies_df)
+            if enriched:
+                self.node.log(f"Gemini generated {enriched} root-cause narratives for the highest-severity anomalies.")
+            else:
+                self.node.log("Vertex AI unavailable; retained deterministic root-cause analysis.")
+
         self.node.output_payload = {
             "total_diagnostics_generated": len(diagnostics_list),
             "total_financial_risk_usd": round(total_risk_spend, 2),
@@ -396,6 +561,22 @@ class AutonomousRemediationAgent:
             description="Executes automated budget pauses, bot mitigation shield rules, and bid adjustment protocols."
         )
 
+    def _dispatch_via_adk(self, diagnostics: List[Dict[str, Any]], auto_execute: bool) -> tuple:
+        """Delegate remediation dispatch to the Google ADK implementation.
+
+        Imported lazily so the default (flag-off) path does not require the
+        google-adk package to be installed.
+        """
+        from backend.agents import remediation_adk
+
+        result = remediation_adk.run_remediation({
+            "diagnostics": diagnostics,
+            "auto_execute": auto_execute,
+        })
+        for line in result["logs"]:
+            self.node.log(line)
+        return result["receipts"], result["total_mitigated_risk_usd"]
+
     def execute(self, diagnostics: List[Dict[str, Any]], auto_execute: bool = True) -> List[Dict[str, Any]]:
         self.node.status = "RUNNING"
         self.node.start_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
@@ -410,7 +591,20 @@ class AutonomousRemediationAgent:
         action_receipts = []
         mitigated_risk_usd = 0.0
 
-        for d in diagnostics:
+        # ADK_REMEDIATION_ENABLED (default false) routes dispatch through the
+        # Google ADK runtime in backend/agents/remediation_adk.py. When it is on,
+        # the loop below iterates an empty sequence and is skipped, so the two
+        # implementations never both run. Everything after the loop --
+        # output_payload, insights, node lifecycle -- is shared by both paths.
+        if _adk_remediation_enabled():
+            action_receipts, mitigated_risk_usd = self._dispatch_via_adk(
+                diagnostics, auto_execute
+            )
+            diagnostics_to_dispatch = []
+        else:
+            diagnostics_to_dispatch = diagnostics
+
+        for d in diagnostics_to_dispatch:
             item_id = d["id"]
             action = d["primary_action"]
             risk = d.get("financial_risk_usd", 0.0)
@@ -473,6 +667,73 @@ class AuditGovernanceAgent:
             description="Verifies post-action stability, writes tamper-evident audit records, and ensures enterprise SLA compliance."
         )
 
+    def _audit_legacy(
+        self,
+        ingest_stats: Dict[str, Any],
+        ml_stats: Dict[str, Any],
+        diagnostics: List[Dict[str, Any]],
+        action_receipts: List[Dict[str, Any]],
+        run_id: str
+    ) -> Dict[str, Any]:
+        """Original hand-written governance pass."""
+        audit_entries = []
+        for r in action_receipts:
+            entry = {
+                "audit_id": f"AUDIT_{r['action_id']}",
+                "timestamp": r["timestamp"],
+                "record_id": r["record_id"],
+                "action": r["action_name"],
+                "status": "COMPLIANT_AND_VERIFIED",
+                "risk_mitigated_usd": r.get("mitigated_risk_usd", 0.0)
+            }
+            audit_entries.append(entry)
+            self.node.log(f"Logged compliance audit entry for {r['record_id']}: '{r['action_name']}'")
+
+        sla_pass = len(diagnostics) == len(action_receipts)
+        health_score = 100.0 if sla_pass else 85.0
+
+        return {
+            "orchestration_run_id": run_id,
+            "sla_compliance": "100% SLA COMPLIANT" if sla_pass else "ACTION REQUIRED",
+            "system_health_score": f"{health_score}%",
+            "total_audit_records": len(audit_entries),
+            "audit_trail": audit_entries,
+            "mitigation_summary": {
+                "total_budget_analyzed": ingest_stats.get("total_spend", 0.0),
+                "total_anomalies_detected": ml_stats.get("anomalies_detected", 0),
+                "total_actions_executed": len(action_receipts),
+                "total_saved_risk_usd": sum(e["risk_mitigated_usd"] for e in audit_entries)
+            }
+        }
+
+    def _audit_via_adk(
+        self,
+        ingest_stats: Dict[str, Any],
+        ml_stats: Dict[str, Any],
+        diagnostics: List[Dict[str, Any]],
+        action_receipts: List[Dict[str, Any]],
+        run_id: str
+    ) -> Dict[str, Any]:
+        """Delegate the governance pass to the Google ADK implementation.
+
+        Imported lazily so the default (flag-off) path does not require the
+        google-adk package to be installed. `run_id` is generated here rather
+        than inside the ADK module so both paths share one clock.
+        """
+        from backend.agents import governance_adk
+
+        result = governance_adk.run_governance({
+            "run_id": run_id,
+            "ingest_stats": ingest_stats,
+            "ml_stats": ml_stats,
+            # Only the count is ever read; nothing inspects a diagnostic body.
+            "diagnostics_count": len(diagnostics),
+            "action_receipts": action_receipts,
+        })
+        for line in result["logs"]:
+            self.node.log(line)
+        return result["summary"]
+
     def execute(
         self,
         ingest_stats: Dict[str, Any],
@@ -490,41 +751,28 @@ class AuditGovernanceAgent:
 
         self.node.log("Starting compliance audit and post-action verification...")
 
-        audit_entries = []
-        for r in action_receipts:
-            entry = {
-                "audit_id": f"AUDIT_{r['action_id']}",
-                "timestamp": r["timestamp"],
-                "record_id": r["record_id"],
-                "action": r["action_name"],
-                "status": "COMPLIANT_AND_VERIFIED",
-                "risk_mitigated_usd": r.get("mitigated_risk_usd", 0.0)
-            }
-            audit_entries.append(entry)
-            self.node.log(f"Logged compliance audit entry for {r['record_id']}: '{r['action_name']}'")
+        # The run id is generated here, on the shared clock, so both the legacy
+        # and the ADK path stamp the same value.
+        run_id = f"RUN_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
-        sla_pass = len(diagnostics) == len(action_receipts)
-        health_score = 100.0 if sla_pass else 85.0
-
-        governance_summary = {
-            "orchestration_run_id": f"RUN_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
-            "sla_compliance": "100% SLA COMPLIANT" if sla_pass else "ACTION REQUIRED",
-            "system_health_score": f"{health_score}%",
-            "total_audit_records": len(audit_entries),
-            "audit_trail": audit_entries,
-            "mitigation_summary": {
-                "total_budget_analyzed": ingest_stats.get("total_spend", 0.0),
-                "total_anomalies_detected": ml_stats.get("anomalies_detected", 0),
-                "total_actions_executed": len(action_receipts),
-                "total_saved_risk_usd": sum(e["risk_mitigated_usd"] for e in audit_entries)
-            }
-        }
+        # ADK_GOVERNANCE_ENABLED (default false) routes the governance pass
+        # through the Google ADK runtime in backend/agents/governance_adk.py.
+        # Everything after this branch -- output_payload, insights, node
+        # lifecycle -- is shared by both paths.
+        if _adk_governance_enabled():
+            governance_summary = self._audit_via_adk(
+                ingest_stats, ml_stats, diagnostics, action_receipts, run_id
+            )
+        else:
+            governance_summary = self._audit_legacy(
+                ingest_stats, ml_stats, diagnostics, action_receipts, run_id
+            )
 
         self.node.output_payload = governance_summary
         self.node.insights = [
             f"Enterprise SLA Compliance: {governance_summary['sla_compliance']}.",
-            f"Verified {len(audit_entries)} tamper-evident audit records into persistence log.",
-            f"Calculated System Health Index: {health_score}%."
+            f"Verified {governance_summary['total_audit_records']} tamper-evident audit records into persistence log.",
+            f"Calculated System Health Index: {governance_summary['system_health_score']}."
         ]
 
         self.node.duration_ms = (time.time() - t0) * 1000

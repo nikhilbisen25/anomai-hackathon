@@ -1,0 +1,24 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# Or:
+#
+#   export TF_VAR_project_id="my-gcp-project"
+
+project_id = "REPLACE_WITH_YOUR_PROJECT_ID"
+
+# region = "asia-south1"
+
+# Demo is promoted deliberately, not on every push. Pin the exact images you
+# want to show. Note the repo is anomai-demo, not anomai-staging: each
+# environment owns its own Artifact Registry repository, so promoting means
+# copying (or rebuilding) the image into this one first:
+#
+#   gcloud artifacts docker tags add \
+#     asia-south1-docker.pkg.dev/$PROJECT_ID/anomai-staging/api:abc1234 \
+#     asia-south1-docker.pkg.dev/$PROJECT_ID/anomai-demo/api:abc1234
+#
+# api_image                = "asia-south1-docker.pkg.dev/my-gcp-project/anomai-demo/api:abc1234"
+# frontend_image           = "asia-south1-docker.pkg.dev/my-gcp-project/anomai-demo/frontend:abc1234"
+# ingestion_consumer_image = "asia-south1-docker.pkg.dev/my-gcp-project/anomai-demo/ingestion-consumer:abc1234"

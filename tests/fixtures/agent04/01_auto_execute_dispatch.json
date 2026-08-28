@@ -1,0 +1,29 @@
+{
+  "description": "Auto-execution branch. Four diagnostics chosen to exercise: risk accumulation, the .get(financial_risk_usd, 0.0) default when the key is absent, fractional risks that force round(total, 2) to differ from the raw sum, and TWO diagnostics sharing one id -- which is reachable in production because Agent_03 derives its id from campaign_id and a campaign can have several anomalous rows. Watch what that does to action_id in the golden.",
+  "auto_execute": true,
+  "diagnostics": [
+    {
+      "id": "CMP_0001",
+      "primary_action": "Pause Campaign Ad Budget",
+      "financial_risk_usd": 1500.0,
+      "title": "Critical Ad Budget Drain / Zero Conversions"
+    },
+    {
+      "id": "CMP_0001",
+      "primary_action": "Inspect Destination URL Health",
+      "financial_risk_usd": 1234.567,
+      "title": "Second anomaly on the same campaign"
+    },
+    {
+      "id": "CMP_0002",
+      "primary_action": "Deploy Bot Shield & IP Block",
+      "title": "financial_risk_usd deliberately absent"
+    },
+    {
+      "id": "CMP_0003",
+      "primary_action": "Lower Target CPA Bids & CPC Caps",
+      "financial_risk_usd": 10.005,
+      "title": "Severe Cost-Per-Acquisition (CPA) Escalation"
+    }
+  ]
+}

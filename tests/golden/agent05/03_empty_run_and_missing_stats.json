@@ -1,0 +1,52 @@
+{
+  "returned_summary": {
+    "orchestration_run_id": "RUN_20260828_120000",
+    "sla_compliance": "100% SLA COMPLIANT",
+    "system_health_score": "100.0%",
+    "total_audit_records": 0,
+    "audit_trail": [],
+    "mitigation_summary": {
+      "total_budget_analyzed": 0.0,
+      "total_anomalies_detected": 0,
+      "total_actions_executed": 0,
+      "total_saved_risk_usd": 0
+    }
+  },
+  "node": {
+    "agent_id": "Agent_05_Governance",
+    "name": "Audit & Governance Compliance Agent",
+    "role": "Audit Trail, Compliance & SLA Verifier",
+    "icon": "🛡️",
+    "description": "Verifies post-action stability, writes tamper-evident audit records, and ensures enterprise SLA compliance.",
+    "status": "SUCCESS",
+    "duration_ms": 0.0,
+    "start_time": "2026-08-28 12:00:00.500",
+    "end_time": "2026-08-28 12:00:00.500",
+    "input_payload": {
+      "receipts_to_verify": 0,
+      "diagnostics_resolved": 0
+    },
+    "output_payload": {
+      "orchestration_run_id": "RUN_20260828_120000",
+      "sla_compliance": "100% SLA COMPLIANT",
+      "system_health_score": "100.0%",
+      "total_audit_records": 0,
+      "audit_trail": [],
+      "mitigation_summary": {
+        "total_budget_analyzed": 0.0,
+        "total_anomalies_detected": 0,
+        "total_actions_executed": 0,
+        "total_saved_risk_usd": 0
+      }
+    },
+    "logs": [
+      "[12:00:00.500] [Agent_05_Governance] Starting compliance audit and post-action verification...",
+      "[12:00:00.500] [Agent_05_Governance] Governance verification completed in 0.00ms. Orchestration flow finished successfully."
+    ],
+    "insights": [
+      "Enterprise SLA Compliance: 100% SLA COMPLIANT.",
+      "Verified 0 tamper-evident audit records into persistence log.",
+      "Calculated System Health Index: 100.0%."
+    ]
+  }
+}

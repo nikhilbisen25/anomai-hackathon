@@ -1,0 +1,110 @@
+{
+  "returned_receipts": [
+    {
+      "action_id": "ACT_CMP_0001_0",
+      "record_id": "CMP_0001",
+      "action_name": "Pause Campaign Ad Budget",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 1500.0,
+      "message": "Successfully executed policy action: 'Pause Campaign Ad Budget'"
+    },
+    {
+      "action_id": "ACT_CMP_0001_0",
+      "record_id": "CMP_0001",
+      "action_name": "Inspect Destination URL Health",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 1234.567,
+      "message": "Successfully executed policy action: 'Inspect Destination URL Health'"
+    },
+    {
+      "action_id": "ACT_CMP_0002_0",
+      "record_id": "CMP_0002",
+      "action_name": "Deploy Bot Shield & IP Block",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 0.0,
+      "message": "Successfully executed policy action: 'Deploy Bot Shield & IP Block'"
+    },
+    {
+      "action_id": "ACT_CMP_0003_0",
+      "record_id": "CMP_0003",
+      "action_name": "Lower Target CPA Bids & CPC Caps",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 10.005,
+      "message": "Successfully executed policy action: 'Lower Target CPA Bids & CPC Caps'"
+    }
+  ],
+  "node": {
+    "agent_id": "Agent_04_Remediation",
+    "name": "Autonomous Remediation Agent",
+    "role": "Autonomous Action & Execution Dispatcher",
+    "icon": "⚡",
+    "description": "Executes automated budget pauses, bot mitigation shield rules, and bid adjustment protocols.",
+    "status": "SUCCESS",
+    "duration_ms": 0.0,
+    "start_time": "2026-08-28 12:00:00.500",
+    "end_time": "2026-08-28 12:00:00.500",
+    "input_payload": {
+      "diagnostics_count": 4,
+      "auto_execute_mode": true
+    },
+    "output_payload": {
+      "actions_dispatched": 4,
+      "total_mitigated_risk_usd": 2744.57,
+      "receipts": [
+        {
+          "action_id": "ACT_CMP_0001_0",
+          "record_id": "CMP_0001",
+          "action_name": "Pause Campaign Ad Budget",
+          "status": "EXECUTED_AUTOMATICALLY",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 1500.0,
+          "message": "Successfully executed policy action: 'Pause Campaign Ad Budget'"
+        },
+        {
+          "action_id": "ACT_CMP_0001_0",
+          "record_id": "CMP_0001",
+          "action_name": "Inspect Destination URL Health",
+          "status": "EXECUTED_AUTOMATICALLY",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 1234.567,
+          "message": "Successfully executed policy action: 'Inspect Destination URL Health'"
+        },
+        {
+          "action_id": "ACT_CMP_0002_0",
+          "record_id": "CMP_0002",
+          "action_name": "Deploy Bot Shield & IP Block",
+          "status": "EXECUTED_AUTOMATICALLY",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 0.0,
+          "message": "Successfully executed policy action: 'Deploy Bot Shield & IP Block'"
+        },
+        {
+          "action_id": "ACT_CMP_0003_0",
+          "record_id": "CMP_0003",
+          "action_name": "Lower Target CPA Bids & CPC Caps",
+          "status": "EXECUTED_AUTOMATICALLY",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 10.005,
+          "message": "Successfully executed policy action: 'Lower Target CPA Bids & CPC Caps'"
+        }
+      ]
+    },
+    "logs": [
+      "[12:00:00.500] [Agent_04_Remediation] Received 4 diagnostic action items. Mode: Autonomous Auto-Execution",
+      "[12:00:00.500] [Agent_04_Remediation] ⚡ [AUTO-DISPATCH] Executing 'Pause Campaign Ad Budget' on Target 'CMP_0001'...",
+      "[12:00:00.500] [Agent_04_Remediation] ⚡ [AUTO-DISPATCH] Executing 'Inspect Destination URL Health' on Target 'CMP_0001'...",
+      "[12:00:00.500] [Agent_04_Remediation] ⚡ [AUTO-DISPATCH] Executing 'Deploy Bot Shield & IP Block' on Target 'CMP_0002'...",
+      "[12:00:00.500] [Agent_04_Remediation] ⚡ [AUTO-DISPATCH] Executing 'Lower Target CPA Bids & CPC Caps' on Target 'CMP_0003'...",
+      "[12:00:00.500] [Agent_04_Remediation] Remediation dispatch complete in 0.00ms. Emitting receipts to Audit Compliance Agent."
+    ],
+    "insights": [
+      "Dispatched 4 operational remediation protocol(s).",
+      "Mitigated $2,744.57 in immediate budget drain / fraudulent spend.",
+      "Auto-Execution State: ACTIVE."
+    ]
+  }
+}

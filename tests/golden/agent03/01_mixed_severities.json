@@ -1,0 +1,208 @@
+{
+  "returned_diagnostics": [
+    {
+      "id": "CMP_0001",
+      "title": "Critical Ad Budget Drain / Zero Conversions",
+      "severity": "🔴 CRITICAL",
+      "severity_level": 1,
+      "badge_color": "#dc3545",
+      "category": "LANDING_PAGE_OR_GATEWAY_OUTAGE",
+      "root_cause": "High budget burn with 0 conversions. Broken checkout funnel, HTTP 500 landing page, or payment API failure.",
+      "financial_risk_usd": 1500.0,
+      "impact": "Direct Wasted Spend: $1,500.00 | 0 Conversions",
+      "primary_action": "Pause Campaign Ad Budget",
+      "secondary_actions": [
+        "Inspect Destination URL Health",
+        "Verify Payment Gateway API"
+      ],
+      "confidence": 0.98
+    },
+    {
+      "id": "CMP_0002",
+      "title": "Suspected Click Fraud / Bot Farm Traffic Spike",
+      "severity": "🔴 CRITICAL",
+      "severity_level": 1,
+      "badge_color": "#dc3545",
+      "category": "BOT_FARM_TRAFFIC",
+      "root_cause": "Abnormal volume of incoming clicks with minimal spend. High probability of automated bot farm traffic.",
+      "financial_risk_usd": 2000.0,
+      "impact": "High Velocity Inflow: 8,000 Clicks | Spend: $50.00",
+      "primary_action": "Deploy Bot Shield & IP Block",
+      "secondary_actions": [
+        "Blacklist Publisher Placement",
+        "File Ad Platform Refund Claim"
+      ],
+      "confidence": 0.95
+    },
+    {
+      "id": "CMP_0003",
+      "title": "Conversion Tracking Tag Loop / Pixel Duplication",
+      "severity": "🟠 HIGH WARNING",
+      "severity_level": 2,
+      "badge_color": "#fd7e14",
+      "category": "GTM_TAG_LOOP",
+      "root_cause": "Conversion volume spike exceeding physical limits. Duplicate GTM triggers or pixel firing on page reload.",
+      "financial_risk_usd": 500.0,
+      "impact": "Distorted Telemetry: 12,000 Recorded Conversions",
+      "primary_action": "Audit GTM Tag Fire-Once Rule",
+      "secondary_actions": [
+        "Debug Meta / GA4 Pixel",
+        "Deduplicate Event Records"
+      ],
+      "confidence": 0.94
+    },
+    {
+      "id": "CMP_0004",
+      "title": "Severe Cost-Per-Acquisition (CPA) Escalation",
+      "severity": "🟠 HIGH WARNING",
+      "severity_level": 2,
+      "badge_color": "#fd7e14",
+      "category": "CPA_ESCALATION",
+      "root_cause": "Unit acquisition cost spiked to $180.00, exceeding target target baseline by over 4x.",
+      "financial_risk_usd": 775.0,
+      "impact": "Escalated Unit Cost: $180.00 per acquisition",
+      "primary_action": "Lower Target CPA Bids & CPC Caps",
+      "secondary_actions": [
+        "Exclude Low-ROAS Audience Segments",
+        "Reallocate Campaign Budget"
+      ],
+      "confidence": 0.91
+    },
+    {
+      "id": "CMP_0005",
+      "title": "Multi-Variate Feature Outlier Pattern",
+      "severity": "🟡 WARNING",
+      "severity_level": 3,
+      "badge_color": "#ffc107",
+      "category": "STATISTICAL_OUTLIER",
+      "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+      "financial_risk_usd": 30.0,
+      "impact": "Spend: $300.00 | Clicks: 100 | Conversions: 4",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "secondary_actions": [
+        "Inspect Audience Targeting Parameters"
+      ],
+      "confidence": 0.85
+    }
+  ],
+  "node": {
+    "agent_id": "Agent_03_AI_Diagnostics",
+    "name": "Root Cause Diagnostics Agent",
+    "role": "Senior Marketing AI Intelligence Strategist",
+    "icon": "🔬",
+    "description": "Performs heuristic & LLM root cause analysis, calculates financial budget at risk, and prioritizes remediation.",
+    "status": "SUCCESS",
+    "duration_ms": 0.0,
+    "start_time": "2026-08-28 12:00:00.500",
+    "end_time": "2026-08-28 12:00:00.500",
+    "input_payload": {
+      "anomalous_records_count": 5
+    },
+    "output_payload": {
+      "total_diagnostics_generated": 5,
+      "total_financial_risk_usd": 4805.0,
+      "critical_count": 2,
+      "warning_count": 3,
+      "diagnostics": [
+        {
+          "id": "CMP_0001",
+          "title": "Critical Ad Budget Drain / Zero Conversions",
+          "severity": "🔴 CRITICAL",
+          "severity_level": 1,
+          "badge_color": "#dc3545",
+          "category": "LANDING_PAGE_OR_GATEWAY_OUTAGE",
+          "root_cause": "High budget burn with 0 conversions. Broken checkout funnel, HTTP 500 landing page, or payment API failure.",
+          "financial_risk_usd": 1500.0,
+          "impact": "Direct Wasted Spend: $1,500.00 | 0 Conversions",
+          "primary_action": "Pause Campaign Ad Budget",
+          "secondary_actions": [
+            "Inspect Destination URL Health",
+            "Verify Payment Gateway API"
+          ],
+          "confidence": 0.98
+        },
+        {
+          "id": "CMP_0002",
+          "title": "Suspected Click Fraud / Bot Farm Traffic Spike",
+          "severity": "🔴 CRITICAL",
+          "severity_level": 1,
+          "badge_color": "#dc3545",
+          "category": "BOT_FARM_TRAFFIC",
+          "root_cause": "Abnormal volume of incoming clicks with minimal spend. High probability of automated bot farm traffic.",
+          "financial_risk_usd": 2000.0,
+          "impact": "High Velocity Inflow: 8,000 Clicks | Spend: $50.00",
+          "primary_action": "Deploy Bot Shield & IP Block",
+          "secondary_actions": [
+            "Blacklist Publisher Placement",
+            "File Ad Platform Refund Claim"
+          ],
+          "confidence": 0.95
+        },
+        {
+          "id": "CMP_0003",
+          "title": "Conversion Tracking Tag Loop / Pixel Duplication",
+          "severity": "🟠 HIGH WARNING",
+          "severity_level": 2,
+          "badge_color": "#fd7e14",
+          "category": "GTM_TAG_LOOP",
+          "root_cause": "Conversion volume spike exceeding physical limits. Duplicate GTM triggers or pixel firing on page reload.",
+          "financial_risk_usd": 500.0,
+          "impact": "Distorted Telemetry: 12,000 Recorded Conversions",
+          "primary_action": "Audit GTM Tag Fire-Once Rule",
+          "secondary_actions": [
+            "Debug Meta / GA4 Pixel",
+            "Deduplicate Event Records"
+          ],
+          "confidence": 0.94
+        },
+        {
+          "id": "CMP_0004",
+          "title": "Severe Cost-Per-Acquisition (CPA) Escalation",
+          "severity": "🟠 HIGH WARNING",
+          "severity_level": 2,
+          "badge_color": "#fd7e14",
+          "category": "CPA_ESCALATION",
+          "root_cause": "Unit acquisition cost spiked to $180.00, exceeding target target baseline by over 4x.",
+          "financial_risk_usd": 775.0,
+          "impact": "Escalated Unit Cost: $180.00 per acquisition",
+          "primary_action": "Lower Target CPA Bids & CPC Caps",
+          "secondary_actions": [
+            "Exclude Low-ROAS Audience Segments",
+            "Reallocate Campaign Budget"
+          ],
+          "confidence": 0.91
+        },
+        {
+          "id": "CMP_0005",
+          "title": "Multi-Variate Feature Outlier Pattern",
+          "severity": "🟡 WARNING",
+          "severity_level": 3,
+          "badge_color": "#ffc107",
+          "category": "STATISTICAL_OUTLIER",
+          "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+          "financial_risk_usd": 30.0,
+          "impact": "Spend: $300.00 | Clicks: 100 | Conversions: 4",
+          "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+          "secondary_actions": [
+            "Inspect Audience Targeting Parameters"
+          ],
+          "confidence": 0.85
+        }
+      ]
+    },
+    "logs": [
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Received 5 anomalous records for root cause diagnostics.",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed CMP_0001: [🔴 CRITICAL] Critical Ad Budget Drain / Zero Conversions | Risk: $1,500.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed CMP_0002: [🔴 CRITICAL] Suspected Click Fraud / Bot Farm Traffic Spike | Risk: $2,000.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed CMP_0003: [🟠 HIGH WARNING] Conversion Tracking Tag Loop / Pixel Duplication | Risk: $500.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed CMP_0004: [🟠 HIGH WARNING] Severe Cost-Per-Acquisition (CPA) Escalation | Risk: $775.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed CMP_0005: [🟡 WARNING] Multi-Variate Feature Outlier Pattern | Risk: $30.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] AI Diagnostics completed in 0.00ms. Transferring action items to Remediation Agent."
+    ],
+    "insights": [
+      "Identified $4,805.00 in total financial budget at risk.",
+      "Classified 2 CRITICAL emergencies requiring immediate remediation.",
+      "Formulated structured action recipes for each flagged anomaly."
+    ]
+  }
+}

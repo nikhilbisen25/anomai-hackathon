@@ -6,6 +6,7 @@ export function generateStaticParams() {
     { slug: ["orchestration"] },
     { slug: ["alerts"] },
     { slug: ["campaigns"] },
+    { slug: ["data"] },
     { slug: ["audit"] },
     { slug: ["settings"] },
     { slug: ["dashboard"] },

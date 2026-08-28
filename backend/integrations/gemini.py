@@ -1,9 +1,11 @@
 """AI Anomaly Analyzer using Google Cloud Vertex AI / Gemini API."""
 
+import logging
 import os
 import sys
 import warnings
-from backend.ml_models.isolation_forest import load_data, detect_anomalies
+
+_log = logging.getLogger("anomai.gemini")
 
 # Suppress deprecation and library warnings for clean stdout
 warnings.filterwarnings("ignore")
@@ -53,6 +55,11 @@ def analyze_anomalies_with_gemini(anomalies_df, project_id: str = None, location
 
 
 def main():
+    # Imported here rather than at module scope: these pull in DuckDB and
+    # scikit-learn, and main() is the only consumer. At module scope they were
+    # forced onto every importer of get_ai_diagnostic -- including the API.
+    from backend.ml_models.isolation_forest import load_data, detect_anomalies
+
     df = load_data("campaign_data.csv")
     df = detect_anomalies(df, contamination=0.15)
     anomalies = df[df["is_anomaly"]]
@@ -162,5 +169,96 @@ def get_ai_diagnostic(row, idx):
     diag["clicks"] = clicks
     diag["conversions"] = conv
     diag["cpa"] = cpa
+
+    # Enrichment is NOT done here. See apply_vertex_narratives() below: the
+    # detector flags ~150 anomalies per request, and one model call each took
+    # GET /api/data past a 180-second timeout. Enrichment is batched by the
+    # caller instead.
     return diag
+
+
+# Worst first. The emoji-prefixed severity strings are the only ranking signal
+# these rules-engine diagnoses carry.
+_SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "WARNING": 2, "MEDIUM": 3, "LOW": 4}
+
+
+def _severity_rank(diag: dict) -> int:
+    severity = str(diag.get("severity", "")).upper()
+    for label, rank in _SEVERITY_RANK.items():
+        if label in severity:
+            return rank
+    return 9
+
+
+def _diagnostic_context(diag: dict) -> dict:
+    actions = diag.get("actions") or []
+    return {
+        "id": diag.get("id"),
+        "category": diag.get("title"),
+        "severity": diag.get("severity"),
+        "primary_action": actions[0] if actions else "none",
+        "use_case": diag.get("use_case"),
+        "timestamp": diag.get("timestamp"),
+        "spend": diag.get("spend"),
+        "clicks": diag.get("clicks"),
+        "conversions": diag.get("conversions"),
+        "cpa": diag.get("cpa"),
+    }
+
+
+def apply_vertex_narratives(diagnostics: list) -> int:
+    """Overlay Gemini root-cause prose onto the worst N diagnoses, in place.
+
+    Returns how many were enriched. Only `root_cause` and `narrative` change;
+    severity, actions, risk_usd and status stay deterministic because the
+    remediation and audit agents depend on them.
+
+    Selection is worst-first by severity then by risk, capped at
+    VERTEX_DIAGNOSTICS_MAX_ITEMS, and the calls run concurrently. Anything not
+    selected, and anything the model could not explain, keeps its rules wording.
+
+    Never raises: the dashboard polls this path every 3 seconds.
+    """
+    try:
+        from backend.integrations import vertex_diagnostics as vd
+
+        if not diagnostics or not vd.is_enabled():
+            return 0
+
+        cap = vd.max_items()
+        if cap <= 0:
+            return 0
+
+        chosen = sorted(
+            range(len(diagnostics)),
+            key=lambda i: (
+                _severity_rank(diagnostics[i]),
+                -float(diagnostics[i].get("risk_usd") or 0.0),
+            ),
+        )[:cap]
+
+        contexts = [_diagnostic_context(diagnostics[i]) for i in chosen]
+
+        # Serve what is cached; fill the rest off the request path. Blocking here
+        # would put an ~8s model call inside an endpoint the dashboard polls
+        # every 3 seconds. The narrative appears on a later poll instead.
+        results = vd.cached_only(contexts)
+        vd.warm_in_background(contexts)
+
+        applied = 0
+        for index, result in zip(chosen, results):
+            if not result:
+                continue
+            diag = diagnostics[index]
+            diag["root_cause"] = result["root_cause"]
+            if "narrative" in result:
+                diag["narrative"] = f"AI Agent Diagnosis: {result['narrative']}"
+            diag["diagnosis_source"] = "gemini"
+            applied += 1
+        return applied
+    except Exception:
+        # Swallowed so a polling endpoint can never 500, but logged: silently
+        # returning 0 here once hid a real cache-key bug.
+        _log.exception("Gemini narrative overlay failed; serving deterministic text")
+        return 0
 

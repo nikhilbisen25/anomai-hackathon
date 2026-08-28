@@ -1,0 +1,21 @@
+{
+  "description": "Manual-approval branch, auto_execute=false. Every diagnostic carries a real financial_risk_usd, so this pins that staged actions accumulate NOTHING: each receipt records mitigated_risk_usd 0.0, the total is 0.0, and the status is PENDING_USER_APPROVAL. Note the receipt count still equals the diagnostic count, which is what makes Agent_05 grade a fully-staged run as 100% SLA COMPLIANT (see docs/02-agent05-adk-migration.md).",
+  "auto_execute": false,
+  "diagnostics": [
+    {
+      "id": "CMP_0007",
+      "primary_action": "Pause Campaign Ad Budget",
+      "financial_risk_usd": 990.0
+    },
+    {
+      "id": "CMP_0008",
+      "primary_action": "Audit GTM Tag Fire-Once Rule",
+      "financial_risk_usd": 500.0
+    },
+    {
+      "id": "CMP_0009",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "financial_risk_usd": 42.5
+    }
+  ]
+}

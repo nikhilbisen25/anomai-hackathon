@@ -1,0 +1,48 @@
+# Rendered at container start by the nginx image's envsubst entrypoint.
+# ${PORT} and ${API_BASE_URL} come from the Cloud Run environment; Terraform
+# sets API_BASE_URL to the api service URL.
+
+server {
+    listen       ${PORT};
+    server_name  _;
+
+    root  /usr/share/nginx/html;
+    index index.html;
+
+    # Cloud Run terminates TLS upstream, so compress here.
+    gzip            on;
+    gzip_types      text/plain text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # Keep the dashboard's relative /api/* fetches working against the separate
+    # api service. Host is taken from the proxy_pass URL, which is what Cloud
+    # Run routing needs.
+    location /api/ {
+        proxy_pass              ${API_BASE_URL};
+        proxy_http_version      1.1;
+        proxy_ssl_server_name   on;
+        proxy_set_header        X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header        X-Forwarded-Proto $scheme;
+        proxy_connect_timeout   10s;
+        proxy_read_timeout      120s;
+        proxy_buffering         off;
+    }
+
+    # Hashed build assets are immutable.
+    location /_next/static/ {
+        expires    1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # next.config.ts sets trailingSlash: true, so the export writes
+    # /admin/index.html rather than /admin.html.
+    location / {
+        try_files $uri $uri/index.html $uri.html /index.html;
+    }
+
+    location = /healthz {
+        access_log off;
+        return 200 "ok\n";
+        add_header Content-Type text/plain;
+    }
+}

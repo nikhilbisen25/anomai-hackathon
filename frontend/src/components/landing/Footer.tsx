@@ -37,7 +37,7 @@ export function LandingFooter() {
             <li><Link href="/admin/orchestration" className="hover:text-[#78D639] transition-colors">Multi-Agent DAG Visualizer</Link></li>
             <li><Link href="/admin/alerts" className="hover:text-[#78D639] transition-colors">HITL Triage Queue</Link></li>
             <li><Link href="/admin/campaigns" className="hover:text-[#78D639] transition-colors">Campaigns Fleet Monitor</Link></li>
-            <li><Link href="/admin/audit" className="hover:text-[#78D639] transition-colors">SOC2 Audit Ledger</Link></li>
+            <li><Link href="/admin/audit" className="hover:text-[#78D639] transition-colors">Audit Ledger</Link></li>
           </ul>
         </div>
 
@@ -57,7 +57,7 @@ export function LandingFooter() {
         <div className="space-y-3.5">
           <div className="text-sm font-bold text-white uppercase tracking-wider font-mono">Security & FinOps</div>
           <ul className="space-y-2.5 text-xs font-medium">
-            <li className="flex items-center gap-2 text-gray-300"><ShieldCheck size={15} className="text-[#78D639]" /> SOC2 Type II Certified</li>
+            <li className="flex items-center gap-2 text-gray-300"><ShieldCheck size={15} className="text-[#78D639]" /> SHA-256 Signed Action Receipts</li>
             <li className="flex items-center gap-2 text-gray-300"><Lock size={15} className="text-blue-400" /> 256-bit TLS Nonce Ledger</li>
             <li><Link href="/login" className="hover:text-[#78D639] transition-colors">Admin Portal Access</Link></li>
             <li><Link href="/signup" className="hover:text-[#78D639] transition-colors">Enterprise Sign Up</Link></li>

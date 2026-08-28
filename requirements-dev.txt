@@ -1,0 +1,23 @@
+# Test-only dependencies.
+#   python -m venv .venv-test
+#   .venv-test/bin/pip install -r requirements-dev.txt
+#   .venv-test/bin/pytest
+
+pandas
+pytest
+
+# Required ONLY when one of the ADK migration flags is true:
+#   ADK_DIAGNOSTICS_ENABLED  (Agent_03) - docs/01-agent03-adk-migration.md
+#   ADK_GOVERNANCE_ENABLED   (Agent_05) - docs/02-agent05-adk-migration.md
+#   ADK_REMEDIATION_ENABLED  (Agent_04) - docs/03-agent04-adk-migration.md
+#
+# It is deliberately absent from requirements.txt: all three flags default to
+# false and backend/agents/orchestrator.py imports each ADK module lazily, so the
+# default deployment does not pay for it. Add it to requirements.txt before
+# enabling ANY of these flags in an environment.
+google-adk
+
+# Optional: only needed to run the BigQuery ML ARIMA_PLUS backend
+# (FORECAST_BACKEND=bigquery). Without it the local forecast runs instead and
+# says so. Install on the work machine before pointing at GCP.
+google-cloud-bigquery

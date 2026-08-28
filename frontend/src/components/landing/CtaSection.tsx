@@ -47,7 +47,7 @@ export function LandingCta() {
 
         <div className="pt-8 border-t border-[#262626] flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-gray-400">
           <span className="flex items-center gap-1.5 font-semibold text-gray-300">
-            <ShieldCheck size={16} className="text-[#78D639]" /> SOC2 Type II Certified
+            <ShieldCheck size={16} className="text-[#78D639]" /> SHA-256 Signed Action Receipts
           </span>
           <span>•</span>
           <span>Zero GCP Cloud Token Waste</span>

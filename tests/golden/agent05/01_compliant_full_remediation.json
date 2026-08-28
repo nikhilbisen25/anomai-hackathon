@@ -1,0 +1,105 @@
+{
+  "returned_summary": {
+    "orchestration_run_id": "RUN_20260828_120000",
+    "sla_compliance": "100% SLA COMPLIANT",
+    "system_health_score": "100.0%",
+    "total_audit_records": 3,
+    "audit_trail": [
+      {
+        "audit_id": "AUDIT_ACT_CMP_0001_11111",
+        "timestamp": "2026-08-28 11:59:58",
+        "record_id": "CMP_0001",
+        "action": "Pause Campaign Ad Budget",
+        "status": "COMPLIANT_AND_VERIFIED",
+        "risk_mitigated_usd": 1500.0
+      },
+      {
+        "audit_id": "AUDIT_ACT_CMP_0002_22222",
+        "timestamp": "2026-08-28 11:59:59",
+        "record_id": "CMP_0002",
+        "action": "Deploy Bot Shield & IP Block",
+        "status": "COMPLIANT_AND_VERIFIED",
+        "risk_mitigated_usd": 2000.0
+      },
+      {
+        "audit_id": "AUDIT_ACT_CMP_0004_33333",
+        "timestamp": "2026-08-28 12:00:00",
+        "record_id": "CMP_0004",
+        "action": "Lower Target CPA Bids & CPC Caps",
+        "status": "COMPLIANT_AND_VERIFIED",
+        "risk_mitigated_usd": 775.0
+      }
+    ],
+    "mitigation_summary": {
+      "total_budget_analyzed": 48210.75,
+      "total_anomalies_detected": 3,
+      "total_actions_executed": 3,
+      "total_saved_risk_usd": 4275.0
+    }
+  },
+  "node": {
+    "agent_id": "Agent_05_Governance",
+    "name": "Audit & Governance Compliance Agent",
+    "role": "Audit Trail, Compliance & SLA Verifier",
+    "icon": "🛡️",
+    "description": "Verifies post-action stability, writes tamper-evident audit records, and ensures enterprise SLA compliance.",
+    "status": "SUCCESS",
+    "duration_ms": 0.0,
+    "start_time": "2026-08-28 12:00:00.500",
+    "end_time": "2026-08-28 12:00:00.500",
+    "input_payload": {
+      "receipts_to_verify": 3,
+      "diagnostics_resolved": 3
+    },
+    "output_payload": {
+      "orchestration_run_id": "RUN_20260828_120000",
+      "sla_compliance": "100% SLA COMPLIANT",
+      "system_health_score": "100.0%",
+      "total_audit_records": 3,
+      "audit_trail": [
+        {
+          "audit_id": "AUDIT_ACT_CMP_0001_11111",
+          "timestamp": "2026-08-28 11:59:58",
+          "record_id": "CMP_0001",
+          "action": "Pause Campaign Ad Budget",
+          "status": "COMPLIANT_AND_VERIFIED",
+          "risk_mitigated_usd": 1500.0
+        },
+        {
+          "audit_id": "AUDIT_ACT_CMP_0002_22222",
+          "timestamp": "2026-08-28 11:59:59",
+          "record_id": "CMP_0002",
+          "action": "Deploy Bot Shield & IP Block",
+          "status": "COMPLIANT_AND_VERIFIED",
+          "risk_mitigated_usd": 2000.0
+        },
+        {
+          "audit_id": "AUDIT_ACT_CMP_0004_33333",
+          "timestamp": "2026-08-28 12:00:00",
+          "record_id": "CMP_0004",
+          "action": "Lower Target CPA Bids & CPC Caps",
+          "status": "COMPLIANT_AND_VERIFIED",
+          "risk_mitigated_usd": 775.0
+        }
+      ],
+      "mitigation_summary": {
+        "total_budget_analyzed": 48210.75,
+        "total_anomalies_detected": 3,
+        "total_actions_executed": 3,
+        "total_saved_risk_usd": 4275.0
+      }
+    },
+    "logs": [
+      "[12:00:00.500] [Agent_05_Governance] Starting compliance audit and post-action verification...",
+      "[12:00:00.500] [Agent_05_Governance] Logged compliance audit entry for CMP_0001: 'Pause Campaign Ad Budget'",
+      "[12:00:00.500] [Agent_05_Governance] Logged compliance audit entry for CMP_0002: 'Deploy Bot Shield & IP Block'",
+      "[12:00:00.500] [Agent_05_Governance] Logged compliance audit entry for CMP_0004: 'Lower Target CPA Bids & CPC Caps'",
+      "[12:00:00.500] [Agent_05_Governance] Governance verification completed in 0.00ms. Orchestration flow finished successfully."
+    ],
+    "insights": [
+      "Enterprise SLA Compliance: 100% SLA COMPLIANT.",
+      "Verified 3 tamper-evident audit records into persistence log.",
+      "Calculated System Health Index: 100.0%."
+    ]
+  }
+}

@@ -11,7 +11,7 @@ export function LandingHowItWorks() {
       agent: "Agent 01 (TelemetryIngestionAgent)",
       icon: Database,
       color: "from-blue-500/20 to-blue-500/5 text-blue-400 border-blue-500/30",
-      desc: "Connect Google Ads, Meta Graph API, and Cloudflare WAF webhooks. DuckDB ingests and aggregates 50,000 marketing telemetry records in 0.3ms."
+      desc: "Ingest four distinct silos — paid media, social, CRM and web analytics — through Pub/Sub into BigQuery, with DuckDB serving the interactive SQL console. Each silo keeps its own schema; the conformer maps them onto one model."
     },
     {
       num: "02",

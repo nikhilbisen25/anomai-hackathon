@@ -1,0 +1,7 @@
+{
+  "description": "A clean run: nothing detected, nothing remediated. Exercises the empty audit trail, the sum over an empty generator, and the .get defaults on both stats dicts, which are empty here. Note the SLA check is len(diagnostics) == len(action_receipts), so 0 == 0 grades this run 100% SLA COMPLIANT.",
+  "ingest_stats": {},
+  "ml_stats": {},
+  "diagnostics": [],
+  "action_receipts": []
+}

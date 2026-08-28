@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useTheme } from "next-themes";
+import DataSources from "@/components/DataSources";
+import { getUser, clearSession } from "@/lib/session";
 import { OverviewSkeleton, OrchestrationSkeleton, AlertsSkeleton, CampaignsSkeleton, AuditSkeleton, SettingsSkeleton } from "@/components/Skeletons";
 import SimulatorView from "@/components/SimulatorView";
 import { usePathname, useRouter } from "next/navigation";
@@ -231,7 +233,13 @@ export default function Dashboard() {
     return parts[parts.length - 1] || 'overview';
   }, [pathname]);
 
-  const [activeClient, setActiveClient] = useState("Nike");
+  const sessionUser = typeof window !== "undefined" ? getUser() : null;
+  // Scope comes from the server-issued session, so a marketer opens on their
+  // own brand instead of Nike (which the API would refuse anyway).
+  const allowedBrands: string[] = sessionUser?.scope?.brands?.length
+    ? sessionUser.scope.brands
+    : ["Nike", "Apple", "Spotify"];
+  const [activeClient, setActiveClient] = useState(allowedBrands[0] || "Nike");
   const [userRole, setUserRole] = useState<"admin" | "marketer" | "client">("admin");
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notificationBrandFilter, setNotificationBrandFilter] = useState("ALL");
@@ -245,16 +253,14 @@ export default function Dashboard() {
   const [uploadedCsvName, setUploadedCsvName] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedRole = localStorage.getItem("anomai_user_role") as any;
-      if (savedRole && ["admin", "marketer", "client"].includes(savedRole)) {
-        setUserRole(savedRole);
-      }
-      const savedTenant = localStorage.getItem("anomai_active_tenant");
-      if (savedTenant && ["Nike", "Apple", "Spotify"].includes(savedTenant)) {
-        setActiveClient(savedTenant);
-      }
-    }
+    // Role and tenant come from the server-issued session, not from free-form
+    // localStorage keys. The previous version read "anomai_user_role" directly,
+    // so anyone could type admin into devtools and get the admin chrome.
+    const user = getUser();
+    if (!user) return;
+    setUserRole(user.role as any);
+    const brand = user.scope?.brands?.[0];
+    if (brand) setActiveClient(brand);
   }, []);
 
   const currentBrandProfile = useMemo(() => {
@@ -689,7 +695,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
           confidence: `${(Number(a.confidence || 0.985) * 100).toFixed(1)}%`,
           diagnosis: a.root_cause || "Payment gateway callback endpoint returning continuous HTTP 500 errors. Google Ads continuing high-volume traffic injection with 0 verified purchases. Immediate wasted spend.",
           prescription: isMit ? ["✅ Auto-Remediation Enforced", "🔒 Cryptographic SHA-256 Audit Trail Locked"] : (a.prescription || [
-            `⚡ ${a.action_label || "Auto-Pause Ad Group CMP_0002 on Google Ads API"}`,
+            `⚡ ${a.action_label || "Auto-Pause Ad Group CMP_0002 (receipt signed; write-back not connected)"}`,
             "📧 Trigger High-Priority PagerDuty Incident to DevOps Team",
             "🔄 Reroute Inbound Ad Traffic to Fallback URL (/promo/backup)"
           ]),
@@ -892,25 +898,40 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
         if (auditSearchQuery.trim()) {
           const q = auditSearchQuery.toLowerCase();
           return (
-            item.id.toLowerCase().includes(q) ||
-            item.campaign.toLowerCase().includes(q) ||
-            item.policy.toLowerCase().includes(q) ||
-            item.actor.toLowerCase().includes(q)
+            (item.id || '').toLowerCase().includes(q) ||
+            (item.campaign || '').toLowerCase().includes(q) ||
+            (item.policy || '').toLowerCase().includes(q) ||
+            (item.actor || '').toLowerCase().includes(q)
           );
         }
         return true;
       })
-      .sort((a, b) => {
+      .sort((a: any, b: any) => {
         let valA = a[auditSortField as keyof typeof a];
         let valB = b[auditSortField as keyof typeof b];
+
         if (auditSortField === 'timestamp') {
-          valA = new Date(a.timestamp).getTime() || a.timestamp;
-          valB = new Date(b.timestamp).getTime() || b.timestamp;
+          const timeA = new Date(a.timestamp).getTime();
+          const timeB = new Date(b.timestamp).getTime();
+          if (!isNaN(timeA) && !isNaN(timeB)) {
+            valA = timeA;
+            valB = timeB;
+          } else {
+            valA = String(a.timestamp || '');
+            valB = String(b.timestamp || '');
+          }
         }
-        if (typeof valA === 'string') {
-          return auditSortDirection === 'asc' ? (valA as string).localeCompare(valB as string) : (valB as string).localeCompare(valA as string);
+
+        if (valA === undefined || valA === null) valA = '';
+        if (valB === undefined || valB === null) valB = '';
+
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return auditSortDirection === 'asc' ? valA - valB : valB - valA;
         }
-        return auditSortDirection === 'asc' ? ((valA as number) - (valB as number)) : ((valB as number) - (valA as number));
+
+        const strA = String(valA);
+        const strB = String(valB);
+        return auditSortDirection === 'asc' ? strA.localeCompare(strB) : strB.localeCompare(strA);
       });
   }, [computedAuditLogs, auditFilterTab, auditSearchQuery, auditSortField, auditSortDirection]);
 
@@ -1105,12 +1126,12 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter((r) => 
-        r.id.toLowerCase().includes(q) || 
-        r.record_id.toLowerCase().includes(q) ||
-        r.use_case.toLowerCase().includes(q) || 
-        r.severity.toLowerCase().includes(q) ||
-        r.timestamp.toLowerCase().includes(q) ||
-        r.title.toLowerCase().includes(q)
+        (r.id || '').toLowerCase().includes(q) || 
+        (r.record_id || '').toLowerCase().includes(q) ||
+        (r.use_case || '').toLowerCase().includes(q) || 
+        (r.severity || '').toLowerCase().includes(q) ||
+        (r.timestamp || '').toLowerCase().includes(q) ||
+        (r.title || '').toLowerCase().includes(q)
       );
     }
 
@@ -1119,13 +1140,20 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
         let valA = a[sortField];
         let valB = b[sortField];
         if (sortField === 'timestamp') {
-          valA = a.tick_id || 0;
-          valB = b.tick_id || 0;
+          valA = a.tick_id ?? 0;
+          valB = b.tick_id ?? 0;
         }
-        if (typeof valA === 'string') {
-          return sortDirection === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+
+        if (valA === undefined || valA === null) valA = '';
+        if (valB === undefined || valB === null) valB = '';
+
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return sortDirection === 'asc' ? valA - valB : valB - valA;
         }
-        return sortDirection === 'asc' ? (valA - valB) : (valB - valA);
+
+        const strA = String(valA);
+        const strB = String(valB);
+        return sortDirection === 'asc' ? strA.localeCompare(strB) : strB.localeCompare(strA);
       });
     }
 
@@ -1155,6 +1183,10 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
         severity: diag?.severity || (isAnomaly ? '🔴 CRITICAL SPEND SPIKE' : '🟢 NORMAL INLIER'),
         title: diag?.title || (isAnomaly ? 'Detected Anomaly Outlier' : `${rec.use_case || 'Search_Brand'} - Normal Baseline Telemetry`),
         root_cause: diag?.root_cause || 'All statistical metrics (Spend, CPA, CVR, Impressions) are within normal 95% confidence intervals.',
+        // "gemini" when the backend replaced the rules-engine wording with a
+        // model-generated narrative; undefined otherwise. Drives the provenance
+        // badge so the UI shows which text is model-written instead of claiming it.
+        diagnosis_source: diag?.diagnosis_source,
         action_taken: diag?.action_taken || 'Continuous Monitoring Active',
         risk_usd: diag?.risk_usd || (isAnomaly ? Math.round(Number(rec.spend || 0) * 0.7) : 0),
         is_latest: false
@@ -1177,11 +1209,11 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter((r: any) => 
-        r.id?.toLowerCase().includes(q) || 
-        r.use_case?.toLowerCase().includes(q) || 
-        r.severity?.toLowerCase().includes(q) ||
-        r.timestamp?.toLowerCase().includes(q) ||
-        r.title?.toLowerCase().includes(q)
+        (r.id || '').toLowerCase().includes(q) || 
+        (r.use_case || '').toLowerCase().includes(q) || 
+        (r.severity || '').toLowerCase().includes(q) ||
+        (r.timestamp || '').toLowerCase().includes(q) ||
+        (r.title || '').toLowerCase().includes(q)
       );
     }
 
@@ -1191,14 +1223,27 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
       let valB = b[sortField];
 
       if (sortField === 'timestamp') {
-        valA = new Date(a.timestamp).getTime() || a.timestamp;
-        valB = new Date(b.timestamp).getTime() || b.timestamp;
+        const timeA = new Date(a.timestamp).getTime();
+        const timeB = new Date(b.timestamp).getTime();
+        if (!isNaN(timeA) && !isNaN(timeB)) {
+          valA = timeA;
+          valB = timeB;
+        } else {
+          valA = String(a.timestamp || '');
+          valB = String(b.timestamp || '');
+        }
       }
 
-      if (typeof valA === 'string') {
-        return sortDirection === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      if (valA === undefined || valA === null) valA = '';
+      if (valB === undefined || valB === null) valB = '';
+
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        return sortDirection === 'asc' ? valA - valB : valB - valA;
       }
-      return sortDirection === 'asc' ? (valA - valB) : (valB - valA);
+
+      const strA = String(valA);
+      const strB = String(valB);
+      return sortDirection === 'asc' ? strA.localeCompare(strB) : strB.localeCompare(strA);
     });
 
     return list;
@@ -1379,6 +1424,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
             { id: 'orchestration', label: 'Orchestration', icon: Network },
             { id: 'alerts', label: 'Alerts', icon: BellRing, badge: unmitigatedAlertCount > 0 ? unmitigatedAlertCount : undefined },
             { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+            { id: 'data', label: 'Data Sources', icon: Database },
             { id: 'simulator', label: 'Forensic Lab', icon: ActivitySquare, badge: (simState?.active_anomaly && simState.active_anomaly !== 'NONE' && (!simState?.active_remediation || simState.active_remediation === 'NONE') && unmitigatedAlertCount > 0) ? 'ACTIVE' : undefined },
             { id: 'audit', label: 'Audit Logs', icon: FileCode2 },
           ].map(item => {
@@ -1464,6 +1510,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
             {activePage === 'alerts' && 'Incident Triage & Human-in-the-Loop Approvals'}
             {activePage === 'campaigns' && 'Campaign Fleet Performance Monitor'}
             {activePage === 'simulator' && 'Real-Time Failure Simulator & Injection Lab'}
+            {activePage === 'data' && 'Cross-Channel Data Sources & Schema Explorer'}
             {activePage === 'audit' && 'Global Immutable Audit & Compliance Ledger'}
             {activePage === 'settings' && 'Enterprise Policy & Autonomous Guardrails'}
           </h1>
@@ -1487,7 +1534,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                 {isClientDropdownOpen && (
                   <div className="absolute top-full right-0 mt-2 w-52 bg-white dark:bg-[#181818] border border-gray-300 dark:border-[#3a3a3a] rounded-2xl shadow-xl overflow-hidden z-50 p-1.5 font-sans">
                     <div className="px-3 py-2 text-[10px] uppercase font-bold text-gray-400 dark:text-[#777777] tracking-wider">Super Admin: Select Tenant</div>
-                    {['Nike', 'Apple', 'Spotify'].map(client => (
+                    {allowedBrands.map(client => (
                       <button
                         key={client}
                         onClick={async () => {
@@ -1596,7 +1643,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                       <div className="text-[10px] text-gray-400">ORGANIZATION</div>
                       <div className="font-semibold text-gray-900 dark:text-white font-mono">{currentBrandProfile.orgId}</div>
                     </div>
-                    <span className="text-[9px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">SOC2 Type II</span>
+                    <span className="text-[9px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">SHA-256 SIGNED</span>
                   </div>
 
                   {/* NAVIGATION LINKS */}
@@ -2104,6 +2151,39 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                 >
                   🔁 Pixel Loop
                 </button>
+
+                <button
+                  onClick={async () => {
+                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "PAYMENT_DECLINE" }) });
+                    mutateSim();
+                    showGlobalToast("Injected Payment Processor Decline!", "error");
+                  }}
+                  className="px-3 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  💳 Payment Decline
+                </button>
+
+                <button
+                  onClick={async () => {
+                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "LATENCY_SPIKE" }) });
+                    mutateSim();
+                    showGlobalToast("Injected Product API Latency Spike!", "info");
+                  }}
+                  className="px-3 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-500/10 dark:hover:bg-violet-500/20 dark:text-violet-400 border border-violet-200 dark:border-violet-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  🐌 Latency Spike
+                </button>
+
+                {/* Opens the customer-facing mirror of whatever is injected. Both
+                    read the same /api/mock/state, so they cannot disagree. */}
+                <a
+                  href="/storefront"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 rounded-full bg-slate-900 hover:bg-black text-xs font-bold text-white dark:bg-white dark:hover:bg-slate-200 dark:text-black border border-slate-900 dark:border-white transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  🛒 Open live storefront ↗
+                </a>
 
                 <button
                   onClick={async () => {
@@ -2678,7 +2758,26 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
 
                   {/* ROOT CAUSE DIAGNOSIS */}
                   <div className="space-y-1.5">
-                    <div className="text-xs font-bold text-gray-400 dark:text-[#777777] uppercase tracking-wider">AI Root Cause Diagnosis</div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className="text-xs font-bold text-gray-400 dark:text-[#777777] uppercase tracking-wider">AI Root Cause Diagnosis</div>
+                      {selectedIncident.diagnosis_source === 'gemini' ? (
+                        <span
+                          title="This wording was generated by Gemini from the metrics shown. Severity and the remediation action remain deterministic."
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Gemini generated
+                        </span>
+                      ) : (
+                        <span
+                          title="Deterministic rules-engine wording. Gemini is off, still working, or did not return usable output for this anomaly."
+                          className="inline-flex items-center gap-1 rounded-full border border-gray-300 dark:border-[#333] bg-gray-100 dark:bg-[#161616] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-[#888]"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+                          Rules engine
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-gray-700 dark:text-[#C0C0C0] bg-gray-50 dark:bg-[#141414] p-3.5 rounded-xl border border-gray-200 dark:border-[#262626] leading-relaxed">
                       {selectedIncident.root_cause || 'Telemetry verified within acceptable normal statistical variance.'}
                     </p>
@@ -4010,10 +4109,10 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                   if (campaignSearchQuery.trim()) {
                     const q = campaignSearchQuery.toLowerCase();
                     return (
-                      cmp.id.toLowerCase().includes(q) ||
-                      cmp.name.toLowerCase().includes(q) ||
-                      cmp.channel.toLowerCase().includes(q) ||
-                      cmp.status.toLowerCase().includes(q)
+                      (cmp.id || '').toLowerCase().includes(q) ||
+                      (cmp.name || '').toLowerCase().includes(q) ||
+                      (cmp.channel || '').toLowerCase().includes(q) ||
+                      (cmp.status || '').toLowerCase().includes(q)
                     );
                   }
                   return true;
@@ -4179,6 +4278,12 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
 
           </div>
         )
+      )}
+
+      {activePage === 'data' && (
+        <div className="p-4 sm:p-6">
+          <DataSources />
+        </div>
       )}
 
       {activePage === 'audit' && (
@@ -5319,7 +5424,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
 
                     <div className="p-4 bg-gray-50 dark:bg-[#141414] rounded-2xl border border-gray-200 dark:border-[#262626] space-y-2 text-xs">
                       <div className="font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <CheckCircle2 size={14} className="text-emerald-500" /> Enterprise SOC2 Type II Certified
+                        <CheckCircle2 size={14} className="text-emerald-500" /> SHA-256 signed action receipts
                       </div>
                       <p className="text-gray-500 dark:text-[#A0A0A0] leading-relaxed text-[11px]">
                         All autonomous policy executions are cryptographically signed with local SHA-256 nonces and guaranteed non-repudiable across {currentBrandProfile.totalRows} DuckDB rows.

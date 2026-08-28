@@ -1,0 +1,5 @@
+{
+  "description": "Nothing to remediate. Exercises the empty path: no receipts, total_mitigated_risk_usd 0.0, and the insight strings that are emitted regardless -- including the $0.00 currency formatting of an untouched accumulator.",
+  "auto_execute": true,
+  "diagnostics": []
+}

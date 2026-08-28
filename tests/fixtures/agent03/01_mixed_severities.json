@@ -1,0 +1,59 @@
+{
+  "description": "One anomalous row per branch of the classification ladder, plus a row that would match the CRITICAL branch but is not flagged as an anomaly and must therefore be filtered out before diagnosis.",
+  "records": [
+    {
+      "campaign_id": "CMP_0001",
+      "spend": 1500.0,
+      "clicks": 200,
+      "conversions": 0,
+      "cpa_$": 0.0,
+      "is_anomaly": true,
+      "_expected_branch": "spend>1000 and conv==0 -> LANDING_PAGE_OR_GATEWAY_OUTAGE"
+    },
+    {
+      "campaign_id": "CMP_0002",
+      "spend": 50.0,
+      "clicks": 8000,
+      "conversions": 3,
+      "cpa_$": 16.67,
+      "is_anomaly": true,
+      "_expected_branch": "clicks>5000 and spend<100 -> BOT_FARM_TRAFFIC"
+    },
+    {
+      "campaign_id": "CMP_0003",
+      "spend": 400.0,
+      "clicks": 900,
+      "conversions": 12000,
+      "cpa_$": 0.03,
+      "is_anomaly": true,
+      "_expected_branch": "conv>10000 -> GTM_TAG_LOOP"
+    },
+    {
+      "campaign_id": "CMP_0004",
+      "spend": 900.0,
+      "clicks": 300,
+      "conversions": 5,
+      "cpa_$": 180.0,
+      "is_anomaly": true,
+      "_expected_branch": "cpa>100 -> CPA_ESCALATION, wasted = max(900 - 125, 0) = 775.0"
+    },
+    {
+      "campaign_id": "CMP_0005",
+      "spend": 300.0,
+      "clicks": 100,
+      "conversions": 4,
+      "cpa_$": 75.0,
+      "is_anomaly": true,
+      "_expected_branch": "fallthrough -> STATISTICAL_OUTLIER"
+    },
+    {
+      "campaign_id": "CMP_0006",
+      "spend": 5000.0,
+      "clicks": 10,
+      "conversions": 0,
+      "cpa_$": 0.0,
+      "is_anomaly": false,
+      "_expected_branch": "not an anomaly - must be excluded despite matching the CRITICAL branch"
+    }
+  ]
+}

@@ -6,7 +6,9 @@ echo "  Starting AnomAI Backend (FastAPI + DuckDB) "
 echo "=========================================="
 
 # 1. Cleanly free port 8000 if occupied by a previous server
-if command -v fuser &> /dev/null; then
+if command -v lsof &> /dev/null; then
+    lsof -ti :8000 | xargs kill -9 2>/dev/null || true
+elif command -v fuser &> /dev/null; then
     fuser -k 8000/tcp 2>/dev/null || true
 fi
 
@@ -26,4 +28,4 @@ fi
 # 4. Start FastAPI server
 echo "🚀 Backend running at: http://localhost:8000"
 echo "📖 Swagger API Docs at: http://localhost:8000/docs"
-venv/bin/uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+venv/bin/uvicorn backend.main:app --reload --reload-dir backend --host 0.0.0.0 --port 8000

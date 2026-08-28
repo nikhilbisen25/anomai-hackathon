@@ -1,8 +1,22 @@
+# Files excluded from the source archive uploaded to Cloud Build.
+#
+# Syntax is gitignore syntax: an unanchored entry like `lib/` matches a
+# directory of that name at ANY depth. Python-project entries are therefore
+# anchored with a leading slash -- unanchored `lib/` was excluding
+# frontend/src/lib/, and an explicit `frontend/src/` entry was excluding the
+# entire frontend source tree, both of which break `pnpm build`.
+
 .gcloudignore
 .git/
 .gitignore
-.next/
+
+# Node / Next.js
 **/node_modules/
+**/.next/
+**/.pnpm-store/
+frontend/out/
+
+# Python
 **/venv/
 **/.venv/
 **/__pycache__/
@@ -10,29 +24,51 @@
 *.pyo
 *.pyd
 .Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+/env/
+/ENV/
+/build/
+/develop-eggs/
+/dist/
+/downloads/
+/eggs/
+/.eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-nikhil_code/
-frontend/node_modules/
-frontend/.next/
-frontend/src/
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Secrets & Credentials
-*.env*
+# Local scratch
+nikhil_code/
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Infrastructure: not part of any container build context.
+infra/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Dead artifacts. Nothing reads these at runtime; every DuckDB call site queries
+# the .csv files directly (docs/00-baseline-gap-analysis.md, section 3).
+# The .csv files are NOT excluded -- deploy/Dockerfile.api copies them.
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp
+
+# Secrets & credentials
+*.env
+*.env.*
 *.pem
 *.key
 *credentials*.json

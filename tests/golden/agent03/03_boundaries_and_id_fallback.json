@@ -1,0 +1,340 @@
+{
+  "returned_diagnostics": [
+    {
+      "id": "2026-05-01",
+      "title": "Multi-Variate Feature Outlier Pattern",
+      "severity": "🟡 WARNING",
+      "severity_level": 3,
+      "badge_color": "#ffc107",
+      "category": "STATISTICAL_OUTLIER",
+      "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+      "financial_risk_usd": 100.0,
+      "impact": "Spend: $1,000.00 | Clicks: 100 | Conversions: 0",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "secondary_actions": [
+        "Inspect Audience Targeting Parameters"
+      ],
+      "confidence": 0.85
+    },
+    {
+      "id": "2026-05-02",
+      "title": "Critical Ad Budget Drain / Zero Conversions",
+      "severity": "🔴 CRITICAL",
+      "severity_level": 1,
+      "badge_color": "#dc3545",
+      "category": "LANDING_PAGE_OR_GATEWAY_OUTAGE",
+      "root_cause": "High budget burn with 0 conversions. Broken checkout funnel, HTTP 500 landing page, or payment API failure.",
+      "financial_risk_usd": 1000.01,
+      "impact": "Direct Wasted Spend: $1,000.01 | 0 Conversions",
+      "primary_action": "Pause Campaign Ad Budget",
+      "secondary_actions": [
+        "Inspect Destination URL Health",
+        "Verify Payment Gateway API"
+      ],
+      "confidence": 0.98
+    },
+    {
+      "id": "2026-05-03",
+      "title": "Multi-Variate Feature Outlier Pattern",
+      "severity": "🟡 WARNING",
+      "severity_level": 3,
+      "badge_color": "#ffc107",
+      "category": "STATISTICAL_OUTLIER",
+      "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+      "financial_risk_usd": 5.0,
+      "impact": "Spend: $50.00 | Clicks: 5,000 | Conversions: 1",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "secondary_actions": [
+        "Inspect Audience Targeting Parameters"
+      ],
+      "confidence": 0.85
+    },
+    {
+      "id": "2026-05-04",
+      "title": "Suspected Click Fraud / Bot Farm Traffic Spike",
+      "severity": "🔴 CRITICAL",
+      "severity_level": 1,
+      "badge_color": "#dc3545",
+      "category": "BOT_FARM_TRAFFIC",
+      "root_cause": "Abnormal volume of incoming clicks with minimal spend. High probability of automated bot farm traffic.",
+      "financial_risk_usd": 1250.25,
+      "impact": "High Velocity Inflow: 5,001 Clicks | Spend: $99.99",
+      "primary_action": "Deploy Bot Shield & IP Block",
+      "secondary_actions": [
+        "Blacklist Publisher Placement",
+        "File Ad Platform Refund Claim"
+      ],
+      "confidence": 0.95
+    },
+    {
+      "id": "2026-05-05",
+      "title": "Multi-Variate Feature Outlier Pattern",
+      "severity": "🟡 WARNING",
+      "severity_level": 3,
+      "badge_color": "#ffc107",
+      "category": "STATISTICAL_OUTLIER",
+      "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+      "financial_risk_usd": 20.0,
+      "impact": "Spend: $200.00 | Clicks: 10 | Conversions: 10,000",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "secondary_actions": [
+        "Inspect Audience Targeting Parameters"
+      ],
+      "confidence": 0.85
+    },
+    {
+      "id": "2026-05-06",
+      "title": "Conversion Tracking Tag Loop / Pixel Duplication",
+      "severity": "🟠 HIGH WARNING",
+      "severity_level": 2,
+      "badge_color": "#fd7e14",
+      "category": "GTM_TAG_LOOP",
+      "root_cause": "Conversion volume spike exceeding physical limits. Duplicate GTM triggers or pixel firing on page reload.",
+      "financial_risk_usd": 500.0,
+      "impact": "Distorted Telemetry: 10,001 Recorded Conversions",
+      "primary_action": "Audit GTM Tag Fire-Once Rule",
+      "secondary_actions": [
+        "Debug Meta / GA4 Pixel",
+        "Deduplicate Event Records"
+      ],
+      "confidence": 0.94
+    },
+    {
+      "id": "2026-05-07",
+      "title": "Multi-Variate Feature Outlier Pattern",
+      "severity": "🟡 WARNING",
+      "severity_level": 3,
+      "badge_color": "#ffc107",
+      "category": "STATISTICAL_OUTLIER",
+      "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+      "financial_risk_usd": 50.0,
+      "impact": "Spend: $500.00 | Clicks: 10 | Conversions: 5",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "secondary_actions": [
+        "Inspect Audience Targeting Parameters"
+      ],
+      "confidence": 0.85
+    },
+    {
+      "id": "2026-05-08",
+      "title": "Severe Cost-Per-Acquisition (CPA) Escalation",
+      "severity": "🟠 HIGH WARNING",
+      "severity_level": 2,
+      "badge_color": "#fd7e14",
+      "category": "CPA_ESCALATION",
+      "root_cause": "Unit acquisition cost spiked to $100.01, exceeding target target baseline by over 4x.",
+      "financial_risk_usd": 0.0,
+      "impact": "Escalated Unit Cost: $100.01 per acquisition",
+      "primary_action": "Lower Target CPA Bids & CPC Caps",
+      "secondary_actions": [
+        "Exclude Low-ROAS Audience Segments",
+        "Reallocate Campaign Budget"
+      ],
+      "confidence": 0.91
+    },
+    {
+      "id": "2026-05-09",
+      "title": "Multi-Variate Feature Outlier Pattern",
+      "severity": "🟡 WARNING",
+      "severity_level": 3,
+      "badge_color": "#ffc107",
+      "category": "STATISTICAL_OUTLIER",
+      "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+      "financial_risk_usd": "__NaN__",
+      "impact": "Spend: $nan | Clicks: 10 | Conversions: 3",
+      "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+      "secondary_actions": [
+        "Inspect Audience Targeting Parameters"
+      ],
+      "confidence": 0.85
+    }
+  ],
+  "node": {
+    "agent_id": "Agent_03_AI_Diagnostics",
+    "name": "Root Cause Diagnostics Agent",
+    "role": "Senior Marketing AI Intelligence Strategist",
+    "icon": "🔬",
+    "description": "Performs heuristic & LLM root cause analysis, calculates financial budget at risk, and prioritizes remediation.",
+    "status": "SUCCESS",
+    "duration_ms": 0.0,
+    "start_time": "2026-08-28 12:00:00.500",
+    "end_time": "2026-08-28 12:00:00.500",
+    "input_payload": {
+      "anomalous_records_count": 9
+    },
+    "output_payload": {
+      "total_diagnostics_generated": 9,
+      "total_financial_risk_usd": "__NaN__",
+      "critical_count": 2,
+      "warning_count": 7,
+      "diagnostics": [
+        {
+          "id": "2026-05-01",
+          "title": "Multi-Variate Feature Outlier Pattern",
+          "severity": "🟡 WARNING",
+          "severity_level": 3,
+          "badge_color": "#ffc107",
+          "category": "STATISTICAL_OUTLIER",
+          "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+          "financial_risk_usd": 100.0,
+          "impact": "Spend: $1,000.00 | Clicks: 100 | Conversions: 0",
+          "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+          "secondary_actions": [
+            "Inspect Audience Targeting Parameters"
+          ],
+          "confidence": 0.85
+        },
+        {
+          "id": "2026-05-02",
+          "title": "Critical Ad Budget Drain / Zero Conversions",
+          "severity": "🔴 CRITICAL",
+          "severity_level": 1,
+          "badge_color": "#dc3545",
+          "category": "LANDING_PAGE_OR_GATEWAY_OUTAGE",
+          "root_cause": "High budget burn with 0 conversions. Broken checkout funnel, HTTP 500 landing page, or payment API failure.",
+          "financial_risk_usd": 1000.01,
+          "impact": "Direct Wasted Spend: $1,000.01 | 0 Conversions",
+          "primary_action": "Pause Campaign Ad Budget",
+          "secondary_actions": [
+            "Inspect Destination URL Health",
+            "Verify Payment Gateway API"
+          ],
+          "confidence": 0.98
+        },
+        {
+          "id": "2026-05-03",
+          "title": "Multi-Variate Feature Outlier Pattern",
+          "severity": "🟡 WARNING",
+          "severity_level": 3,
+          "badge_color": "#ffc107",
+          "category": "STATISTICAL_OUTLIER",
+          "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+          "financial_risk_usd": 5.0,
+          "impact": "Spend: $50.00 | Clicks: 5,000 | Conversions: 1",
+          "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+          "secondary_actions": [
+            "Inspect Audience Targeting Parameters"
+          ],
+          "confidence": 0.85
+        },
+        {
+          "id": "2026-05-04",
+          "title": "Suspected Click Fraud / Bot Farm Traffic Spike",
+          "severity": "🔴 CRITICAL",
+          "severity_level": 1,
+          "badge_color": "#dc3545",
+          "category": "BOT_FARM_TRAFFIC",
+          "root_cause": "Abnormal volume of incoming clicks with minimal spend. High probability of automated bot farm traffic.",
+          "financial_risk_usd": 1250.25,
+          "impact": "High Velocity Inflow: 5,001 Clicks | Spend: $99.99",
+          "primary_action": "Deploy Bot Shield & IP Block",
+          "secondary_actions": [
+            "Blacklist Publisher Placement",
+            "File Ad Platform Refund Claim"
+          ],
+          "confidence": 0.95
+        },
+        {
+          "id": "2026-05-05",
+          "title": "Multi-Variate Feature Outlier Pattern",
+          "severity": "🟡 WARNING",
+          "severity_level": 3,
+          "badge_color": "#ffc107",
+          "category": "STATISTICAL_OUTLIER",
+          "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+          "financial_risk_usd": 20.0,
+          "impact": "Spend: $200.00 | Clicks: 10 | Conversions: 10,000",
+          "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+          "secondary_actions": [
+            "Inspect Audience Targeting Parameters"
+          ],
+          "confidence": 0.85
+        },
+        {
+          "id": "2026-05-06",
+          "title": "Conversion Tracking Tag Loop / Pixel Duplication",
+          "severity": "🟠 HIGH WARNING",
+          "severity_level": 2,
+          "badge_color": "#fd7e14",
+          "category": "GTM_TAG_LOOP",
+          "root_cause": "Conversion volume spike exceeding physical limits. Duplicate GTM triggers or pixel firing on page reload.",
+          "financial_risk_usd": 500.0,
+          "impact": "Distorted Telemetry: 10,001 Recorded Conversions",
+          "primary_action": "Audit GTM Tag Fire-Once Rule",
+          "secondary_actions": [
+            "Debug Meta / GA4 Pixel",
+            "Deduplicate Event Records"
+          ],
+          "confidence": 0.94
+        },
+        {
+          "id": "2026-05-07",
+          "title": "Multi-Variate Feature Outlier Pattern",
+          "severity": "🟡 WARNING",
+          "severity_level": 3,
+          "badge_color": "#ffc107",
+          "category": "STATISTICAL_OUTLIER",
+          "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+          "financial_risk_usd": 50.0,
+          "impact": "Spend: $500.00 | Clicks: 10 | Conversions: 5",
+          "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+          "secondary_actions": [
+            "Inspect Audience Targeting Parameters"
+          ],
+          "confidence": 0.85
+        },
+        {
+          "id": "2026-05-08",
+          "title": "Severe Cost-Per-Acquisition (CPA) Escalation",
+          "severity": "🟠 HIGH WARNING",
+          "severity_level": 2,
+          "badge_color": "#fd7e14",
+          "category": "CPA_ESCALATION",
+          "root_cause": "Unit acquisition cost spiked to $100.01, exceeding target target baseline by over 4x.",
+          "financial_risk_usd": 0.0,
+          "impact": "Escalated Unit Cost: $100.01 per acquisition",
+          "primary_action": "Lower Target CPA Bids & CPC Caps",
+          "secondary_actions": [
+            "Exclude Low-ROAS Audience Segments",
+            "Reallocate Campaign Budget"
+          ],
+          "confidence": 0.91
+        },
+        {
+          "id": "2026-05-09",
+          "title": "Multi-Variate Feature Outlier Pattern",
+          "severity": "🟡 WARNING",
+          "severity_level": 3,
+          "badge_color": "#ffc107",
+          "category": "STATISTICAL_OUTLIER",
+          "root_cause": "Metric combination falls outside the 95th percentile confidence boundary of the ML isolation model.",
+          "financial_risk_usd": "__NaN__",
+          "impact": "Spend: $nan | Clicks: 10 | Conversions: 3",
+          "primary_action": "Monitor Campaign Metrics Next 24 Hours",
+          "secondary_actions": [
+            "Inspect Audience Targeting Parameters"
+          ],
+          "confidence": 0.85
+        }
+      ]
+    },
+    "logs": [
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Received 9 anomalous records for root cause diagnostics.",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-01: [🟡 WARNING] Multi-Variate Feature Outlier Pattern | Risk: $100.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-02: [🔴 CRITICAL] Critical Ad Budget Drain / Zero Conversions | Risk: $1,000.01",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-03: [🟡 WARNING] Multi-Variate Feature Outlier Pattern | Risk: $5.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-04: [🔴 CRITICAL] Suspected Click Fraud / Bot Farm Traffic Spike | Risk: $1,250.25",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-05: [🟡 WARNING] Multi-Variate Feature Outlier Pattern | Risk: $20.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-06: [🟠 HIGH WARNING] Conversion Tracking Tag Loop / Pixel Duplication | Risk: $500.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-07: [🟡 WARNING] Multi-Variate Feature Outlier Pattern | Risk: $50.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-08: [🟠 HIGH WARNING] Severe Cost-Per-Acquisition (CPA) Escalation | Risk: $0.00",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] Diagnosed 2026-05-09: [🟡 WARNING] Multi-Variate Feature Outlier Pattern | Risk: $nan",
+      "[12:00:00.500] [Agent_03_AI_Diagnostics] AI Diagnostics completed in 0.00ms. Transferring action items to Remediation Agent."
+    ],
+    "insights": [
+      "Identified $nan in total financial budget at risk.",
+      "Classified 2 CRITICAL emergencies requiring immediate remediation.",
+      "Formulated structured action recipes for each flagged anomaly."
+    ]
+  }
+}

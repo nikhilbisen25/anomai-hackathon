@@ -147,7 +147,7 @@ export function LandingBentoGrid() {
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold text-white">SOC2 Cryptographic Nonce Ledger</h3>
+                  <h3 className="text-xl font-bold text-white">SHA-256 Action Receipt Ledger</h3>
                   <span className="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
                     Non-Repudiable
                   </span>

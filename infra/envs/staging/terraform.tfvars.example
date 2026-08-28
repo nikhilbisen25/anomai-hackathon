@@ -1,0 +1,29 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# Or skip the file entirely:
+#
+#   export TF_VAR_project_id="my-gcp-project"
+
+project_id = "REPLACE_WITH_YOUR_PROJECT_ID"
+
+# Defaults to asia-south1. Change here to move the whole environment.
+# region = "asia-south1"
+
+# Leave the image variables unset for the first apply. Cloud Build populates
+# Artifact Registry and deploys the real images; Terraform ignores image drift
+# afterwards, so you never need to set these by hand.
+#
+# api_image                = "asia-south1-docker.pkg.dev/my-gcp-project/anomai-staging/api:abc1234"
+# frontend_image           = "asia-south1-docker.pkg.dev/my-gcp-project/anomai-staging/frontend:abc1234"
+# ingestion_consumer_image = "asia-south1-docker.pkg.dev/my-gcp-project/anomai-staging/ingestion-consumer:abc1234"
+
+# Only after you have authorized a Cloud Build GitHub host connection in the
+# console (this step cannot be automated). See infra/README.md.
+#
+# github_connection = {
+#   connection_id = "github-anomai"
+#   repository_id = "anomai-hackathon"
+#   branch_regex  = "^main$"
+# }

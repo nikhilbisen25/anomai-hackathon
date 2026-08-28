@@ -1,5 +1,11 @@
-from fastapi import FastAPI, Request
+# Must precede anything that reads configuration: loads .env into os.environ for
+# local runs. No-op when the file is absent (i.e. on Cloud Run).
+from backend import config as _config  # noqa: F401
+
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+
+from backend.auth import assert_dataset_allowed, current_user, scope_for
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 import os
@@ -13,7 +19,7 @@ from backend.agents.orchestrator import run_agentic_flow
 from backend.integrations.live_fetcher import fetch_and_analyze_live_web_data
 from backend.simulator.engine import SIMULATOR
 from backend.ml_models.isolation_forest import load_data as load_dataset, detect_anomalies as process_df
-from backend.integrations.gemini import get_ai_diagnostic
+from backend.integrations.gemini import get_ai_diagnostic, apply_vertex_narratives
 from backend.schemas.models import (
     OrchestrateRequest, ExecuteActionRequest, RunCustomQueryRequest,
     MockInjectRequest, MockRemediateRequest, MockToggleAutoRequest,
@@ -21,6 +27,12 @@ from backend.schemas.models import (
 )
 
 app = FastAPI(title="Anomaly Engine API")
+
+from backend.routers.channels import router as channels_router
+from backend.routers.auth_api import router as auth_router
+
+app.include_router(auth_router)
+app.include_router(channels_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -49,7 +61,10 @@ def log_execution(node, task, duration_ms, rows, status="SUCCESS"):
         EXECUTION_LOG.pop()
 
 @app.post("/api/orchestrate_agents")
-async def orchestrate_agents(req: OrchestrateRequest):
+async def orchestrate_agents(req: OrchestrateRequest, user: Dict[str, Any] = Depends(current_user)):
+    # Without this an Apple marketer could POST {"dataset": "client_nike.csv"}
+    # and receive Nike's diagnostics through the agent pipeline.
+    assert_dataset_allowed(user, req.dataset)
     global LATEST_AGENT_FLOW
     t0 = time.time()
     
@@ -84,7 +99,7 @@ async def orchestrate_agents(req: OrchestrateRequest):
     return flow_result
 
 @app.post("/api/execute_action")
-async def execute_action(req: ExecuteActionRequest):
+async def execute_action(req: ExecuteActionRequest, user: Dict[str, Any] = Depends(current_user)):
     act = {
         "id": req.id,
         "action": req.action,
@@ -118,8 +133,24 @@ def _resolve_csv_path(dataset_name: str) -> str:
     return dataset_name
 
 @app.post("/api/run_custom_query")
-async def run_custom_query(req: RunCustomQueryRequest):
+async def run_custom_query(req: RunCustomQueryRequest, user: Dict[str, Any] = Depends(current_user)):
     t0 = time.time()
+
+    # The console substitutes real paths for dataset names, so without this an
+    # Apple marketer could SELECT straight out of client_nike.csv.
+    #
+    # LIMITATION, stated plainly: this blocks the known dataset names, but DuckDB
+    # can still read arbitrary paths via read_csv('...'). Treat the SQL console as
+    # trusted-operator functionality until it runs against a restricted BigQuery
+    # role instead of the local filesystem.
+    permitted = set(scope_for(user)["datasets"])
+    for name in ["client_nike.csv", "client_apple.csv", "client_spotify.csv"]:
+        if name in req.sql and name not in permitted:
+            raise HTTPException(
+                status_code=403,
+                detail=f"'{name}' belongs to another brand. Your account can query: {sorted(permitted)}.",
+            )
+
     try:
         sql = req.sql
         for name in ["client_nike.csv", "client_apple.csv", "client_spotify.csv", "dataset.csv"]:
@@ -140,40 +171,51 @@ async def run_custom_query(req: RunCustomQueryRequest):
         return {"status": "error", "message": str(e)}
 
 @app.post("/api/mock/inject")
-async def mock_inject(req: MockInjectRequest):
+async def mock_inject(req: MockInjectRequest, user: Dict[str, Any] = Depends(current_user)):
     return SIMULATOR.inject_anomaly(req.scenario)
 
 @app.post("/api/mock/reset")
-async def mock_reset():
+async def mock_reset(user: Dict[str, Any] = Depends(current_user)):
     ACTIONS_TAKEN.clear()
     AUDIT_LOG.clear()
     DATA_CACHE.clear()
     return SIMULATOR.reset_baseline()
 
 @app.post("/api/mock/remediate")
-async def mock_remediate(req: MockRemediateRequest):
+async def mock_remediate(req: MockRemediateRequest, user: Dict[str, Any] = Depends(current_user)):
     return SIMULATOR.remediate(req.action_code, triggered_by=req.triggered_by, alert_id=req.alert_id, campaign_id=req.campaign_id)
 
+# (expires_at_epoch, payload). Previously an unbounded dict with no expiry,
+# which froze /api/data on its first response for the life of the process.
 DATA_CACHE: Dict[str, Any] = {}
+DATA_CACHE_TTL_SECONDS = float(os.environ.get("ANOMAI_DATA_CACHE_TTL", "20"))
 FLOW_CACHE: Dict[str, Any] = {}
 
 @app.post("/api/switch_account")
-async def switch_account_endpoint(req: SwitchAccountRequest):
+async def switch_account_endpoint(req: SwitchAccountRequest, user: Dict[str, Any] = Depends(current_user)):
+    # The simulator is shared process state, so switching it to another brand
+    # would expose that brand's stream to everyone currently connected.
+    allowed_brands = scope_for(user)["brands"]
+    if req.account not in allowed_brands:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Your account is scoped to {', '.join(allowed_brands) or 'no brands'}.",
+        )
     DATA_CACHE.clear()
     FLOW_CACHE.clear()
     return SIMULATOR.switch_account(req.account)
 
 @app.post("/api/mock/purchase")
 @app.post("/api/mock/checkout")
-async def mock_purchase():
+async def mock_purchase(user: Dict[str, Any] = Depends(current_user)):
     return SIMULATOR.simulate_purchase()
 
 @app.post("/api/mock/burst")
-async def mock_burst(count: int = 25):
+async def mock_burst(count: int = 25, user: Dict[str, Any] = Depends(current_user)):
     return SIMULATOR.burst(count)
 
 @app.post("/api/mock/toggle_auto")
-async def mock_toggle_auto(req: MockToggleAutoRequest):
+async def mock_toggle_auto(req: MockToggleAutoRequest, user: Dict[str, Any] = Depends(current_user)):
     if req.enabled is not None:
         enabled = req.enabled
     else:
@@ -182,7 +224,7 @@ async def mock_toggle_auto(req: MockToggleAutoRequest):
     return SIMULATOR.get_full_state()
 
 @app.post("/api/settings/guardrails")
-async def update_guardrails(req: GuardrailsSettingsRequest):
+async def update_guardrails(req: GuardrailsSettingsRequest, user: Dict[str, Any] = Depends(current_user)):
     if req.execution_mode:
         SIMULATOR.execution_mode = req.execution_mode
     if req.burn_threshold is not None:
@@ -204,10 +246,32 @@ async def update_guardrails(req: GuardrailsSettingsRequest):
     }
 
 @app.get("/api/data")
-async def get_data(dataset: str = "client_nike.csv", contamination: float = 0.05):
+async def get_data(
+    dataset: str = "client_nike.csv",
+    contamination: float = 0.05,
+    user: Dict[str, Any] = Depends(current_user),
+):
+    # Server-side scoping. A marketer scoped to Apple asking for Nike's dataset
+    # gets a 403 here, whatever the browser believes about its own role.
+    assert_dataset_allowed(user, dataset)
+
     cache_key = f"{dataset}_{contamination:.2f}"
-    if cache_key in DATA_CACHE:
-        return DATA_CACHE[cache_key]
+    cached_entry = DATA_CACHE.get(cache_key)
+    if cached_entry is not None and (time.time() - cached_entry[0]) > DATA_CACHE_TTL_SECONDS:
+        # DATA_CACHE had no expiry at all, so the first response was frozen for
+        # the life of the process: the dashboard polled every 3 seconds and got
+        # byte-identical bytes forever. A TTL makes it actually live.
+        DATA_CACHE.pop(cache_key, None)
+        cached_entry = None
+
+    if cached_entry is not None:
+        cached = cached_entry[1]
+        # DATA_CACHE is permanent and never invalidated, so without this the
+        # very first response is frozen forever. Gemini narratives arrive
+        # asynchronously a few seconds after that first poll, so re-apply them
+        # on the way out. This is a cache read only -- it never calls the model.
+        apply_vertex_narratives(cached.get("diagnostics") or [])
+        return cached
 
     candidate_paths = [
         dataset,
@@ -358,6 +422,10 @@ async def get_data(dataset: str = "client_nike.csv", contamination: float = 0.05
         diagnostics = [get_ai_diagnostic(row, idx) for idx, row in anomalies.iterrows()]
         records = df.to_dict(orient="records")
 
+    # Gemini narratives for the worst few, batched and concurrent. No-op unless
+    # VERTEX_DIAGNOSTICS_ENABLED is set; never raises.
+    apply_vertex_narratives(diagnostics)
+
     ctr_benchmark = round((total_clicks / max(total_impressions, 1)) * 100, 2)
     cvr_benchmark = round((total_convs / max(total_clicks, 1)) * 100, 2)
 
@@ -386,11 +454,12 @@ async def get_data(dataset: str = "client_nike.csv", contamination: float = 0.05
         "actions_taken": ACTIONS_TAKEN,
         "audit_log": AUDIT_LOG
     }
-    DATA_CACHE[cache_key] = payload
+    DATA_CACHE[cache_key] = (time.time(), payload)
     return payload
 
 @app.get("/api/agent_flow_status")
-async def get_agent_flow_status(dataset: str = "client_nike.csv"):
+async def get_agent_flow_status(dataset: str = "client_nike.csv", user: Dict[str, Any] = Depends(current_user)):
+    assert_dataset_allowed(user, dataset)
     if dataset in FLOW_CACHE:
         return FLOW_CACHE[dataset]
     if LATEST_AGENT_FLOW and LATEST_AGENT_FLOW.get("dataset_name") == dataset:
@@ -400,12 +469,27 @@ async def get_agent_flow_status(dataset: str = "client_nike.csv"):
     FLOW_CACHE[dataset] = flow
     return flow
 
+@app.get("/api/ai_status")
+async def get_ai_status(user: Dict[str, Any] = Depends(current_user)):
+    """Is the AI actually on, and if not, why not.
+
+    Exists so the dashboard can show provenance instead of asserting it, and so
+    a failed Gemini call is visible rather than silently degrading to the
+    deterministic rules engine.
+    """
+    from backend.integrations import vertex_diagnostics
+
+    status = vertex_diagnostics.status()
+    status["env_file_vars_loaded"] = _config.LOADED_COUNT
+    return status
+
+
 @app.get("/api/query_logs")
-async def get_query_logs():
+async def get_query_logs(user: Dict[str, Any] = Depends(current_user)):
     return EXECUTION_LOG
 
 @app.get("/api/live_fetch")
-async def get_live_fetch(source: str = "ecommerce", contamination: float = 0.15):
+async def get_live_fetch(source: str = "ecommerce", contamination: float = 0.15, user: Dict[str, Any] = Depends(current_user)):
     t0 = time.time()
     live_payload = fetch_and_analyze_live_web_data(source=source, contamination=contamination)
     dur = (time.time() - t0) * 1000
@@ -417,22 +501,22 @@ async def get_live_fetch(source: str = "ecommerce", contamination: float = 0.15)
     return live_payload
 
 @app.get("/api/mock/state")
-async def get_mock_state():
+async def get_mock_state(user: Dict[str, Any] = Depends(current_user)):
     return SIMULATOR.step()
 
-# Serve Next.js frontend static build
+# Serve Next.js frontend static build if available
 FRONTEND_OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend", "out"))
 
-if os.path.exists(FRONTEND_OUT_DIR):
-    next_static_dir = os.path.join(FRONTEND_OUT_DIR, "_next")
-    if os.path.exists(next_static_dir):
-        app.mount("/_next", StaticFiles(directory=next_static_dir), name="next_static")
+next_static_dir = os.path.join(FRONTEND_OUT_DIR, "_next")
+if os.path.exists(next_static_dir):
+    app.mount("/_next", StaticFiles(directory=next_static_dir), name="next_static")
 
-    @app.api_route("/{full_path:path}", methods=["GET", "HEAD"])
-    async def serve_frontend(full_path: str):
-        if full_path.startswith("api/"):
-            return {"status": "error", "message": "API endpoint not found"}
-        
+@app.api_route("/{full_path:path}", methods=["GET", "HEAD"])
+async def serve_frontend(full_path: str):
+    if full_path.startswith("api/"):
+        return {"status": "error", "message": "API endpoint not found"}
+    
+    if os.path.exists(FRONTEND_OUT_DIR):
         # 1. Exact file match (e.g. favicon.ico, images, txt files, _next chunks)
         exact_path = os.path.join(FRONTEND_OUT_DIR, full_path)
         if os.path.isfile(exact_path):
@@ -457,5 +541,6 @@ if os.path.exists(FRONTEND_OUT_DIR):
         root_index = os.path.join(FRONTEND_OUT_DIR, "index.html")
         if os.path.isfile(root_index):
             return FileResponse(root_index)
-        return {"status": "error", "message": "Frontend build not found"}
+
+    return {"status": "info", "message": "AnomAI Backend API Running. Visit http://localhost:3000 for the Next.js frontend or /docs for API documentation."}
 

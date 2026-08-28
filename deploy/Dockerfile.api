@@ -1,0 +1,32 @@
+# Build context is the repository root.
+#   docker build -f deploy/Dockerfile.api -t api .
+
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=8080
+
+WORKDIR /app
+
+# Dependencies first so image layers cache across source-only changes.
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/ ./backend/
+
+# backend/main.py::_resolve_csv_path looks for the brand datasets relative to
+# the working directory, so they ship inside the image. Drop this once the api
+# reads from BigQuery instead.
+COPY client_nike.csv client_apple.csv client_spotify.csv ./
+
+# Cloud Run requires a non-root container user.
+RUN useradd --system --uid 10001 --create-home appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8080
+
+# Cloud Run injects PORT; the default above keeps `docker run` working locally.
+CMD exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT}

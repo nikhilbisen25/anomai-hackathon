@@ -1,0 +1,212 @@
+# AnomAI CI: on push to main, build the three service images, push them to this
+# project's Artifact Registry, and deploy them to STAGING ONLY.
+#
+# The trigger is created by Terraform (infra/modules/anomai/cloudbuild_trigger.tf)
+# once a Cloud Build GitHub host connection exists, or by hand with:
+#
+#   gcloud builds triggers create github \
+#     --name=anomai-main-push-staging \
+#     --region="$REGION" \
+#     --repo-name=anomai-hackathon --repo-owner=<owner> \
+#     --branch-pattern='^main$' \
+#     --build-config=cloudbuild.yaml \
+#     --service-account="projects/$PROJECT_ID/serviceAccounts/$DEPLOYER_SA"
+#
+# Run `terraform output cloudbuild_substitutions` in infra/envs/staging for the
+# exact values below. No project ID appears here: $PROJECT_ID is supplied by
+# Cloud Build at run time.
+
+substitutions:
+  _REGION: "asia-south1"
+  _ENVIRONMENT: "staging"
+  _AR_REPO: "anomai-staging"
+  _API_SERVICE: "anomai-api-staging"
+  _FRONTEND_SERVICE: "anomai-frontend-staging"
+  _INGEST_SERVICE: "anomai-ingestion-consumer-staging"
+  _API_SA: ""
+  _FRONTEND_SA: ""
+  _INGEST_SA: ""
+
+options:
+  # Required when the build runs as a user-specified service account.
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+  # Tolerates SHORT_SHA/COMMIT_SHA being absent on manual `gcloud builds submit`.
+  substitution_option: ALLOW_LOOSE
+  dynamicSubstitutions: true
+
+timeout: 2400s
+
+steps:
+  # -------------------------------------------------------------------------
+  # Guard: this pipeline deploys to staging and nowhere else.
+  # -------------------------------------------------------------------------
+  - id: assert-staging
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        if [ "${_ENVIRONMENT}" != "staging" ]; then
+          echo "Refusing to run: _ENVIRONMENT is '${_ENVIRONMENT}', expected 'staging'." >&2
+          echo "This pipeline deploys to staging only. Promote to demo deliberately," >&2
+          echo "with 'terraform apply -var api_image=...' in infra/envs/demo." >&2
+          exit 1
+        fi
+        echo "Target environment: staging."
+
+  # -------------------------------------------------------------------------
+  # Resolve one immutable tag shared by all three images.
+  # -------------------------------------------------------------------------
+  - id: resolve-tag
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    waitFor: ["assert-staging"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="${SHORT_SHA}"
+        if [ -z "$$TAG" ]; then
+          TAG="manual-$$(date -u +%Y%m%d-%H%M%S)"
+        fi
+        printf '%s' "$$TAG" > /workspace/TAG
+        echo "Image tag: $$TAG"
+
+  # -------------------------------------------------------------------------
+  # Build (all three in parallel).
+  # -------------------------------------------------------------------------
+  - id: build-api
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    waitFor: ["resolve-tag"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        IMAGE="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/api"
+        docker build -f deploy/Dockerfile.api -t "$$IMAGE:$$TAG" -t "$$IMAGE:latest" .
+
+  - id: build-frontend
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    waitFor: ["resolve-tag"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        IMAGE="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/frontend"
+        docker build -f deploy/Dockerfile.frontend -t "$$IMAGE:$$TAG" -t "$$IMAGE:latest" .
+
+  - id: build-ingestion-consumer
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    waitFor: ["resolve-tag"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        IMAGE="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/ingestion-consumer"
+        docker build -f deploy/Dockerfile.ingestion-consumer -t "$$IMAGE:$$TAG" -t "$$IMAGE:latest" .
+
+  # -------------------------------------------------------------------------
+  # Push. Nothing is deployed until all three images exist, so a failed build
+  # cannot leave the environment on a half-updated set of services.
+  # -------------------------------------------------------------------------
+  - id: push-images
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    waitFor: ["build-api", "build-frontend", "build-ingestion-consumer"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        PREFIX="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}"
+        for svc in api frontend ingestion-consumer; do
+          docker push "$$PREFIX/$$svc:$$TAG"
+          docker push "$$PREFIX/$$svc:latest"
+        done
+
+  # -------------------------------------------------------------------------
+  # Deploy to staging.
+  #
+  # Only --image and --service-account are passed. Everything else -- env vars,
+  # secret references, min/max instances, ingress, timeouts -- was set by
+  # Terraform and is preserved by `gcloud run deploy` on an existing service.
+  # Terraform in turn ignores image drift, so the two never fight.
+  # -------------------------------------------------------------------------
+  - id: deploy-ingestion-consumer
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    waitFor: ["push-images"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        SA_FLAG=""
+        if [ -n "${_INGEST_SA}" ]; then SA_FLAG="--service-account=${_INGEST_SA}"; fi
+        gcloud run deploy "${_INGEST_SERVICE}" \
+          --project="$PROJECT_ID" \
+          --region="${_REGION}" \
+          --image="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/ingestion-consumer:$$TAG" \
+          $$SA_FLAG \
+          --quiet
+
+  - id: deploy-api
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    waitFor: ["push-images"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        SA_FLAG=""
+        if [ -n "${_API_SA}" ]; then SA_FLAG="--service-account=${_API_SA}"; fi
+        gcloud run deploy "${_API_SERVICE}" \
+          --project="$PROJECT_ID" \
+          --region="${_REGION}" \
+          --image="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/api:$$TAG" \
+          $$SA_FLAG \
+          --quiet
+
+  # Last, so the dashboard only goes live against an api that already rolled.
+  - id: deploy-frontend
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    waitFor: ["deploy-api"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        TAG="$$(cat /workspace/TAG)"
+        SA_FLAG=""
+        if [ -n "${_FRONTEND_SA}" ]; then SA_FLAG="--service-account=${_FRONTEND_SA}"; fi
+        gcloud run deploy "${_FRONTEND_SERVICE}" \
+          --project="$PROJECT_ID" \
+          --region="${_REGION}" \
+          --image="${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/frontend:$$TAG" \
+          $$SA_FLAG \
+          --quiet
+
+  - id: report
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    waitFor: ["deploy-frontend", "deploy-ingestion-consumer"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        echo "Deployed tag $$(cat /workspace/TAG) to staging:"
+        for svc in "${_API_SERVICE}" "${_FRONTEND_SERVICE}" "${_INGEST_SERVICE}"; do
+          URL="$$(gcloud run services describe "$$svc" \
+            --project="$PROJECT_ID" --region="${_REGION}" \
+            --format='value(status.url)')"
+          echo "  $$svc -> $$URL"
+        done

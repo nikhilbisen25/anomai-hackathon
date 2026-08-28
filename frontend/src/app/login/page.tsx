@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { login } from "@/lib/session";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { 
@@ -13,99 +14,45 @@ export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [fullName, setFullName] = useState("");
   const [brandOrg, setBrandOrg] = useState("Nike");
-  const [email, setEmail] = useState("admin@anomai.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("admin@anomai.io");
+  const [password, setPassword] = useState("admin");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleAuth = (e?: React.FormEvent) => {
+  // Real sign-in: the server verifies the password and issues a signed token.
+  // The previous version matched substrings in the email to pick a role and
+  // never checked the password at all.
+  const handleAuth = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setErrorMsg(null);
-    setIsLoading(true);
 
     const emailTrimmed = email.trim().toLowerCase();
     const passTrimmed = password.trim();
 
     if (!emailTrimmed || !passTrimmed) {
       setErrorMsg("Please enter both your work email and password.");
-      setIsLoading(false);
       return;
     }
 
-    let role: "admin" | "marketer" = "marketer";
-    let tenant = "Nike";
-    let displayName = "Marketer";
-
     if (isSignUp) {
-      // New Marketer Registration Flow
-      role = "marketer";
-      tenant = brandOrg || "Nike";
-      displayName = fullName.trim() || `${tenant} Growth Marketer`;
-
-      if (typeof window !== "undefined") {
-        try {
-          const registered = JSON.parse(localStorage.getItem("anomai_registered_users") || "{}");
-          registered[emailTrimmed] = {
-            fullName: displayName,
-            brand: tenant,
-            role: "marketer",
-            email: emailTrimmed
-          };
-          localStorage.setItem("anomai_registered_users", JSON.stringify(registered));
-        } catch (err) {
-          // ignore
-        }
-      }
-    } else {
-      // Existing User Sign In Resolution
-      if (
-        emailTrimmed.startsWith("admin") || 
-        emailTrimmed === "alex.morgan@nike-enterprise.com" || 
-        emailTrimmed.includes("admin@")
-      ) {
-        role = "admin";
-        tenant = "Nike";
-        displayName = "FinOps Super Admin";
-      } else if (emailTrimmed.includes("apple") || emailTrimmed.includes("tim.cook")) {
-        role = "marketer";
-        tenant = "Apple";
-        displayName = "Apple Growth Marketer";
-      } else if (emailTrimmed.includes("spotify") || emailTrimmed.includes("daniel.ek")) {
-        role = "marketer";
-        tenant = "Spotify";
-        displayName = "Spotify Campaign Lead";
-      } else if (emailTrimmed.includes("nike") || emailTrimmed.includes("alex")) {
-        role = "marketer";
-        tenant = "Nike";
-        displayName = "Nike Performance Marketer";
-      } else {
-        // Check local registered users
-        if (typeof window !== "undefined") {
-          try {
-            const registered = JSON.parse(localStorage.getItem("anomai_registered_users") || "{}");
-            if (registered[emailTrimmed]) {
-              role = registered[emailTrimmed].role || "marketer";
-              tenant = registered[emailTrimmed].brand || "Nike";
-              displayName = registered[emailTrimmed].fullName || `${tenant} Marketer`;
-            }
-          } catch (err) {
-            // fallback
-          }
-        }
-      }
+      // Self-registration is not wired to the backend user store yet, so saying
+      // "account created" would be a lie -- it would not let anyone sign in.
+      setErrorMsg(
+        "Self-registration is not enabled yet. Use one of the demo accounts listed below, or ask an administrator to create your account."
+      );
+      return;
     }
 
-    if (typeof window !== "undefined") {
-      localStorage.setItem("anomai_user_role", role);
-      localStorage.setItem("anomai_active_tenant", tenant);
-      localStorage.setItem("anomai_user_email", emailTrimmed);
-      localStorage.setItem("anomai_user_name", displayName);
+    setIsLoading(true);
+    try {
+      const user = await login(emailTrimmed, passTrimmed);
+      router.push(user.is_admin ? "/admin/overview" : "/admin/overview");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
-
-    setTimeout(() => {
-      router.push("/admin/overview");
-    }, 500);
   };
 
   return (
@@ -300,7 +247,7 @@ export default function LoginPage() {
 
           {/* SECURITY BADGES */}
           <div className="pt-4 border-t border-[#262626] flex items-center justify-center gap-4 text-[10px] font-mono text-gray-500">
-            <span className="flex items-center gap-1"><ShieldCheck size={12} className="text-[#78D639]" /> SOC2 Type II</span>
+            <span className="flex items-center gap-1"><ShieldCheck size={12} className="text-[#78D639]" /> SHA-256 Signed Audit</span>
             <span>•</span>
             <span className="flex items-center gap-1"><Lock size={12} className="text-blue-400" /> 256-bit TLS</span>
             <span>•</span>

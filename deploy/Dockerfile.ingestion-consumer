@@ -1,0 +1,24 @@
+# Build context is the repository root.
+#   docker build -f deploy/Dockerfile.ingestion-consumer -t ingestion-consumer .
+
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=8080
+
+WORKDIR /app
+
+COPY services/ingestion_consumer/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY services/ingestion_consumer/ ./ingestion_consumer/
+
+RUN useradd --system --uid 10001 --create-home appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8080
+
+CMD exec uvicorn ingestion_consumer.main:app --host 0.0.0.0 --port ${PORT}

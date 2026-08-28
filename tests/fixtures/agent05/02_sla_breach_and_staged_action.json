@@ -1,0 +1,36 @@
+{
+  "description": "Three diagnostics but only two receipts, so the SLA check fails and health drops to 85%. Also captures two things worth reading in the golden: the second receipt is PENDING_USER_APPROVAL (staged, NOT executed) yet the audit entry still records COMPLIANT_AND_VERIFIED, and it omits mitigated_risk_usd entirely so the .get(..., 0.0) default is exercised.",
+  "ingest_stats": {
+    "records_ingested": 4200,
+    "total_spend": 33110.4,
+    "total_clicks": 65001
+  },
+  "ml_stats": {
+    "anomalies_detected": 3,
+    "anomaly_rate_percent": 0.07
+  },
+  "diagnostics": [
+    { "id": "CMP_0007", "primary_action": "Pause Campaign Ad Budget", "financial_risk_usd": 990.0 },
+    { "id": "CMP_0008", "primary_action": "Audit GTM Tag Fire-Once Rule", "financial_risk_usd": 500.0 },
+    { "id": "CMP_0009", "primary_action": "Monitor Campaign Metrics Next 24 Hours", "financial_risk_usd": 42.5 }
+  ],
+  "action_receipts": [
+    {
+      "action_id": "ACT_CMP_0007_44444",
+      "record_id": "CMP_0007",
+      "action_name": "Pause Campaign Ad Budget",
+      "status": "EXECUTED_AUTOMATICALLY",
+      "timestamp": "2026-08-28 11:59:50",
+      "mitigated_risk_usd": 990.0,
+      "message": "Successfully executed policy action: 'Pause Campaign Ad Budget'"
+    },
+    {
+      "action_id": "ACT_CMP_0008_55555",
+      "record_id": "CMP_0008",
+      "action_name": "Audit GTM Tag Fire-Once Rule",
+      "status": "PENDING_USER_APPROVAL",
+      "timestamp": "2026-08-28 11:59:51",
+      "message": "Action staged for manual click: 'Audit GTM Tag Fire-Once Rule'"
+    }
+  ]
+}

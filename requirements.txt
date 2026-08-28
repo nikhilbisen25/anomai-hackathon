@@ -4,4 +4,25 @@ pydantic
 pandas
 scikit-learn
 duckdb
-requests
+# requests: removed -- zero import sites. backend/integrations/live_fetcher.py
+# uses the standard-library urllib.request instead.
+
+# numpy is imported directly by backend/agents/orchestrator.py,
+# backend/integrations/live_fetcher.py and backend/database/generate_data.py.
+# It previously resolved only because pandas pulls it in transitively; declaring
+# it makes that explicit.
+numpy
+
+# Google ADK. Required by the Agent_03/04/05 ADK paths and by the Vertex AI
+# root-cause enrichment (backend/integrations/vertex_diagnostics.py).
+#
+# Every one of those is behind a default-false flag, but this must be installed
+# before ANY of them is enabled in a deployed environment:
+#   ADK_DIAGNOSTICS_ENABLED, ADK_REMEDIATION_ENABLED, ADK_GOVERNANCE_ENABLED,
+#   VERTEX_DIAGNOSTICS_ENABLED
+#
+# This also provides google-genai, which is the transport used to reach Vertex.
+# The legacy `vertexai` SDK is deliberately NOT a dependency -- the only code
+# that used it (gemini.analyze_anomalies_with_gemini) is dead, and the current
+# path goes through google-genai with GOOGLE_GENAI_USE_VERTEXAI=TRUE.
+google-adk

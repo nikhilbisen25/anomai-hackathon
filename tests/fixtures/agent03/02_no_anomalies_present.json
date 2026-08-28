@@ -1,0 +1,29 @@
+{
+  "description": "Rows are present but none are flagged. Exercises the empty path: zero diagnostics, zero financial risk, and the insight strings that are emitted regardless of whether anything was found.",
+  "records": [
+    {
+      "campaign_id": "CMP_1001",
+      "spend": 220.5,
+      "clicks": 340,
+      "conversions": 11,
+      "cpa_$": 20.05,
+      "is_anomaly": false
+    },
+    {
+      "campaign_id": "CMP_1002",
+      "spend": 180.0,
+      "clicks": 290,
+      "conversions": 9,
+      "cpa_$": 20.0,
+      "is_anomaly": false
+    },
+    {
+      "campaign_id": "CMP_1003",
+      "spend": 95.25,
+      "clicks": 150,
+      "conversions": 5,
+      "cpa_$": 19.05,
+      "is_anomaly": false
+    }
+  ]
+}

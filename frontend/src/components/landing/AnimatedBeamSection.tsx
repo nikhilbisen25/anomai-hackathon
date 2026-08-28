@@ -53,13 +53,13 @@ export function AnimatedBeamSection() {
             {/* GOOGLE ADS */}
             <div className="flex items-center gap-3 justify-end">
               <div className="hidden sm:block text-right">
-                <div className="text-sm font-bold text-white">Google Ads API</div>
+                <div className="text-sm font-bold text-white">Paid Media</div>
                 <div className="text-xs text-gray-400 font-mono">$4.5M Spend Stream</div>
               </div>
               <div
                 ref={divGoogleRef}
                 className="z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border border-[#333333] bg-[#1a1a1a] p-3 shadow-xl hover:border-[#78D639]/60 transition-all hover:scale-105"
-                title="Google Ads API v16"
+                title="Ad platform write-back (planned)"
               >
                 <div className="text-2xl">🌐</div>
               </div>
@@ -68,13 +68,13 @@ export function AnimatedBeamSection() {
             {/* META GRAPH API */}
             <div className="flex items-center gap-3 justify-end">
               <div className="hidden sm:block text-right">
-                <div className="text-sm font-bold text-white">Meta Graph API</div>
+                <div className="text-sm font-bold text-white">Social</div>
                 <div className="text-xs text-gray-400 font-mono">133k Conversions</div>
               </div>
               <div
                 ref={divMetaRef}
                 className="z-10 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border border-[#333333] bg-[#1a1a1a] p-3 shadow-xl hover:border-[#78D639]/60 transition-all hover:scale-105"
-                title="Meta Graph API"
+                title="Social channel"
               >
                 <div className="text-2xl">⚡</div>
               </div>
@@ -149,7 +149,7 @@ export function AnimatedBeamSection() {
               </div>
             </div>
 
-            {/* SOC2 CRYPTOGRAPHIC LEDGER */}
+            {/* SHA-256 RECEIPT LEDGER */}
             <div className="flex items-center gap-3 justify-start">
               <div
                 ref={divAuditRef}
@@ -159,7 +159,7 @@ export function AnimatedBeamSection() {
                 <div className="text-2xl">🔒</div>
               </div>
               <div className="hidden sm:block text-left">
-                <div className="text-sm font-bold text-white">SOC2 Nonce Ledger</div>
+                <div className="text-sm font-bold text-white">SHA-256 Receipt Ledger</div>
                 <div className="text-xs text-[#78D639] font-mono font-bold">+$142.5k Rescued</div>
               </div>
             </div>

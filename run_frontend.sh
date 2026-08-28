@@ -6,7 +6,9 @@ echo "  Starting AnomAI Frontend (Next.js 16)   "
 echo "=========================================="
 
 # 1. Cleanly free port 3000 if occupied by a previous dev server
-if command -v fuser &> /dev/null; then
+if command -v lsof &> /dev/null; then
+    lsof -ti :3000 | xargs kill -9 2>/dev/null || true
+elif command -v fuser &> /dev/null; then
     fuser -k 3000/tcp 2>/dev/null || true
 fi
 

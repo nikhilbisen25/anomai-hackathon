@@ -1,0 +1,91 @@
+{
+  "returned_receipts": [
+    {
+      "action_id": "ACT_CMP_0007_0",
+      "record_id": "CMP_0007",
+      "action_name": "Pause Campaign Ad Budget",
+      "status": "PENDING_USER_APPROVAL",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 0.0,
+      "message": "Action staged for manual click: 'Pause Campaign Ad Budget'"
+    },
+    {
+      "action_id": "ACT_CMP_0008_0",
+      "record_id": "CMP_0008",
+      "action_name": "Audit GTM Tag Fire-Once Rule",
+      "status": "PENDING_USER_APPROVAL",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 0.0,
+      "message": "Action staged for manual click: 'Audit GTM Tag Fire-Once Rule'"
+    },
+    {
+      "action_id": "ACT_CMP_0009_0",
+      "record_id": "CMP_0009",
+      "action_name": "Monitor Campaign Metrics Next 24 Hours",
+      "status": "PENDING_USER_APPROVAL",
+      "timestamp": "2026-08-28 12:00:00",
+      "mitigated_risk_usd": 0.0,
+      "message": "Action staged for manual click: 'Monitor Campaign Metrics Next 24 Hours'"
+    }
+  ],
+  "node": {
+    "agent_id": "Agent_04_Remediation",
+    "name": "Autonomous Remediation Agent",
+    "role": "Autonomous Action & Execution Dispatcher",
+    "icon": "⚡",
+    "description": "Executes automated budget pauses, bot mitigation shield rules, and bid adjustment protocols.",
+    "status": "SUCCESS",
+    "duration_ms": 0.0,
+    "start_time": "2026-08-28 12:00:00.500",
+    "end_time": "2026-08-28 12:00:00.500",
+    "input_payload": {
+      "diagnostics_count": 3,
+      "auto_execute_mode": false
+    },
+    "output_payload": {
+      "actions_dispatched": 3,
+      "total_mitigated_risk_usd": 0.0,
+      "receipts": [
+        {
+          "action_id": "ACT_CMP_0007_0",
+          "record_id": "CMP_0007",
+          "action_name": "Pause Campaign Ad Budget",
+          "status": "PENDING_USER_APPROVAL",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 0.0,
+          "message": "Action staged for manual click: 'Pause Campaign Ad Budget'"
+        },
+        {
+          "action_id": "ACT_CMP_0008_0",
+          "record_id": "CMP_0008",
+          "action_name": "Audit GTM Tag Fire-Once Rule",
+          "status": "PENDING_USER_APPROVAL",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 0.0,
+          "message": "Action staged for manual click: 'Audit GTM Tag Fire-Once Rule'"
+        },
+        {
+          "action_id": "ACT_CMP_0009_0",
+          "record_id": "CMP_0009",
+          "action_name": "Monitor Campaign Metrics Next 24 Hours",
+          "status": "PENDING_USER_APPROVAL",
+          "timestamp": "2026-08-28 12:00:00",
+          "mitigated_risk_usd": 0.0,
+          "message": "Action staged for manual click: 'Monitor Campaign Metrics Next 24 Hours'"
+        }
+      ]
+    },
+    "logs": [
+      "[12:00:00.500] [Agent_04_Remediation] Received 3 diagnostic action items. Mode: Manual Approval Staging",
+      "[12:00:00.500] [Agent_04_Remediation] ⏸️ [STAGED] Staged action 'Pause Campaign Ad Budget' for User Approval on Target 'CMP_0007'.",
+      "[12:00:00.500] [Agent_04_Remediation] ⏸️ [STAGED] Staged action 'Audit GTM Tag Fire-Once Rule' for User Approval on Target 'CMP_0008'.",
+      "[12:00:00.500] [Agent_04_Remediation] ⏸️ [STAGED] Staged action 'Monitor Campaign Metrics Next 24 Hours' for User Approval on Target 'CMP_0009'.",
+      "[12:00:00.500] [Agent_04_Remediation] Remediation dispatch complete in 0.00ms. Emitting receipts to Audit Compliance Agent."
+    ],
+    "insights": [
+      "Dispatched 3 operational remediation protocol(s).",
+      "Mitigated $0.00 in immediate budget drain / fraudulent spend.",
+      "Auto-Execution State: STAGED FOR REVIEW."
+    ]
+  }
+}
