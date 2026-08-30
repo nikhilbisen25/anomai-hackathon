@@ -5,6 +5,7 @@ import useSWR from "swr";
 import Link from "next/link";
 
 import { CATALOG, Product, artDataUri, findProduct, money } from "@/lib/storefront-catalog";
+import { CartLine, usePersistentCart } from "@/lib/use-persistent-cart";
 
 /**
  * Demo storefront: the customer-facing side of an anomaly.
@@ -30,10 +31,7 @@ type SimState = {
   kpis?: Record<string, number>;
 };
 
-type CartLine = { id: string; size: string; qty: number };
 type View = { name: "home" | "shop" | "product" | "cart" | "checkout" | "health"; id?: string };
-
-const CART_KEY = "anomai_demo_cart";
 
 /**
  * Attaches the token explicitly rather than relying on the global interceptor,
@@ -144,20 +142,10 @@ export default function Storefront() {
 
   const profile = useMemo(() => profileFor(state), [state]);
   const [view, setView] = useState<View>({ name: "home" });
-  const [cart, setCart] = useState<CartLine[]>([]);
+  // Cart persists across reloads, like a real store.
+  const [cart, setCart] = usePersistentCart();
   const [toast, setToast] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | Product["category"]>("all");
-
-  // Cart persists across reloads, like a real store.
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(CART_KEY);
-      if (raw) setCart(JSON.parse(raw));
-    } catch { /* ignore */ }
-  }, []);
-  useEffect(() => {
-    try { window.localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* ignore */ }
-  }, [cart]);
 
   useEffect(() => {
     if (!toast) return;
@@ -172,7 +160,7 @@ export default function Storefront() {
       return [...prev, { id, size, qty: 1 }];
     });
     setToast("Added to bag");
-  }, []);
+  }, [setCart]);
 
   const lines = cart
     .map((l) => ({ line: l, product: findProduct(l.id) }))
