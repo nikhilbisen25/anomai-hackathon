@@ -183,7 +183,7 @@ export default function Storefront() {
   const go = (v: View) => { setView(v); window.scrollTo({ top: 0 }); };
 
   return (
-    <div className="min-h-screen bg-white text-[#111]">
+    <div className="flex min-h-screen flex-col bg-white text-[#111]">
       <IncidentBanner profile={profile} error={!!error} />
 
       <Nav
@@ -194,7 +194,7 @@ export default function Storefront() {
         tone={profile.tone}
       />
 
-      <main className="mx-auto max-w-[1180px] px-5 pb-24 pt-6">
+      <main className="mx-auto w-full max-w-[1180px] flex-1 px-5 pb-24 pt-6">
         {view.name === "home" && <Home go={go} setFilter={setFilter} />}
         {view.name === "shop" && <Shop go={go} filter={filter} setFilter={setFilter} />}
         {view.name === "product" && (
@@ -254,8 +254,13 @@ function Nav({ brand, itemCount, view, go, tone }: {
   );
   return (
     <>
-      <div className="border-b border-[#E5E5E5] bg-[#F5F5F5] px-5 py-1.5 text-right text-[11px] text-[#707072]">
-        Demo environment · synthetic data · not a real store
+      {/* Full-bleed band, but the text tracks the same 1180px column as the nav,
+          main and footer -- it used to be right-aligned to the viewport, which
+          threw it ~300px past everything else on a wide monitor. */}
+      <div className="border-b border-[#E5E5E5] bg-[#F5F5F5] py-1.5 text-[11px] text-[#707072]">
+        <div className="mx-auto max-w-[1180px] px-5 text-right">
+          Demo environment · synthetic data · not a real store
+        </div>
       </div>
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1180px] items-center gap-6 px-5 py-3.5">
@@ -690,11 +695,11 @@ gtag('event','purchase',{id:'ORD-88421'}) ✗ duplicate`}
         <section className="mt-6">
           <h2 className="text-sm font-bold uppercase tracking-wide text-[#707072]">Delivery</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="First name" value="Nikhil" />
-            <Field label="Last name" value="Bisen" />
+            <Field label="First name" value="Sam" />
+            <Field label="Last name" value="Rivera" />
             <Field label="Address" value="14 Queensway" wide />
-            <Field label="City" value="Pune" />
-            <Field label="Postcode" value="411001" />
+            <Field label="City" value="Reading" />
+            <Field label="Postcode" value="RG1 3HD" />
           </div>
         </section>
 

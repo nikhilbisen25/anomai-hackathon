@@ -3,6 +3,7 @@ import Dashboard from "@/components/Dashboard";
 export function generateStaticParams() {
   return [
     { slug: ["overview"] },
+    { slug: ["how-it-works"] },
     { slug: ["orchestration"] },
     { slug: ["alerts"] },
     { slug: ["campaigns"] },

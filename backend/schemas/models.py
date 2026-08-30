@@ -22,6 +22,15 @@ class MockRemediateRequest(BaseModel):
     alert_id: Optional[str] = None
     campaign_id: Optional[str] = None
 
+class StagedRemediateRequest(BaseModel):
+    """An operator-reviewed remediation: which plan, and which steps they approved."""
+    action_code: str = "PAUSE_BUDGET"
+    approved_steps: List[str] = []
+    triggered_by: str = "USER_OPERATOR_REVIEWED"
+    alert_id: Optional[str] = None
+    campaign_id: Optional[str] = None
+
+
 class SwitchAccountRequest(BaseModel):
     account: str = "Nike"
 

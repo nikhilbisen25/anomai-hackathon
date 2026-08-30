@@ -155,8 +155,17 @@ export function money(n: number): string {
  * Returns an SVG string so it can be dropped into a data URI or rendered inline.
  * Shoes get a side-profile silhouette; apparel and accessories get their own
  * shapes, so a grid of products does not look like one repeated icon.
+ *
+ * Every path below is authored in a fixed ART_W x ART_H coordinate space, so
+ * the viewBox is pinned to that space and only the width/height attributes vary.
+ * They used to be `viewBox="0 0 ${w} ${h}"`, which cropped rather than scaled:
+ * at 160x120 the product is drawn almost entirely outside the box, so cart and
+ * checkout thumbnails rendered as near-empty grey rectangles.
  */
-export function productArt(p: Product, w = 400, h = 300): string {
+const ART_W = 400;
+const ART_H = 300;
+
+export function productArt(p: Product, w = ART_W, h = ART_H): string {
   const { upper, mid, sole, accent } = p.colourway;
   const bg = `
     <defs>
@@ -169,10 +178,10 @@ export function productArt(p: Product, w = 400, h = 300): string {
         <stop offset="100%" stop-color="${mid}"/>
       </linearGradient>
     </defs>
-    <rect width="${w}" height="${h}" fill="url(#bg-${p.id})"/>`;
+    <rect width="${ART_W}" height="${ART_H}" fill="url(#bg-${p.id})"/>`;
 
   if (p.category === "shoes") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${p.name}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}" width="${w}" height="${h}" role="img" aria-label="${p.name}">
       ${bg}
       <ellipse cx="200" cy="248" rx="132" ry="12" fill="#000" opacity="0.10"/>
       <!-- sole -->
@@ -200,7 +209,7 @@ export function productArt(p: Product, w = 400, h = 300): string {
   }
 
   if (p.category === "apparel") {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${p.name}">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}" width="${w}" height="${h}" role="img" aria-label="${p.name}">
       ${bg}
       <ellipse cx="200" cy="262" rx="96" ry="10" fill="#000" opacity="0.10"/>
       <path d="M148 60 L120 76 L92 116 L118 138 L136 118 L136 250 L264 250 L264 118 L282 138 L308 116 L280 76 L252 60 C240 76 216 82 200 82 C184 82 160 76 148 60 Z" fill="url(#up-${p.id})"/>
@@ -211,7 +220,7 @@ export function productArt(p: Product, w = 400, h = 300): string {
     </svg>`;
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${p.name}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ART_W} ${ART_H}" width="${w}" height="${h}" role="img" aria-label="${p.name}">
     ${bg}
     <ellipse cx="200" cy="258" rx="88" ry="10" fill="#000" opacity="0.10"/>
     <rect x="132" y="92" width="136" height="158" rx="26" fill="url(#up-${p.id})"/>

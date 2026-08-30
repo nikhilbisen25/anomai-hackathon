@@ -21,7 +21,9 @@ class CampaignSimulator:
         self._load_csv_records()
         
         # State tracking
-        self.active_anomaly = "NONE"  # NONE | 500_OUTAGE | BOT_FLOOD | PIXEL_LOOP | CPA_SPIKE
+        # Every value here must have a matching branch in step(); see
+        # tests/test_simulator_scenarios.py, which enforces that.
+        self.active_anomaly = "NONE"  # NONE | 500_OUTAGE | BOT_FLOOD | PIXEL_LOOP | CPA_SPIKE | PAYMENT_DECLINE | LATENCY_SPIKE
         self.active_remediation = "NONE"  # NONE | BUDGET_PAUSED | BOT_SHIELD_ACTIVE | PIXEL_DEDUPLICATED | BIDS_LOWERED
         self.auto_remediate_enabled = False
         self.execution_mode = "hybrid"  # autopilot | hybrid | manual
@@ -378,6 +380,73 @@ class CampaignSimulator:
             }
             self._update_diagnostic_for_cpa_spike(tick)
 
+        elif self.active_anomaly == "PAYMENT_DECLINE":
+            # The processor is refusing valid cards. The site is up, ads keep
+            # serving, clicks keep billing -- shoppers just cannot pay. A 71%
+            # decline rate leaves a trickle of successful orders rather than a
+            # hard zero, which is what the storefront models for this incident
+            # too (~7% of healthy throughput), so the two screens agree.
+            clicks_pd = random.randint(22, 38)
+            spend_pd = round(random.uniform(150.0, 215.0), 2)
+            convs_pd = random.choice([0, 0, 0, 0, 1, 1, 2])
+            revenue_pd = round(convs_pd * random.uniform(38.0, 62.0), 2)
+            tick = {
+                "tick_id": self.tick_counter,
+                "record_id": rec_id,
+                "timestamp": ts,
+                "campaign_id": "CMP_0002",
+                "use_case": "Retargeting",
+                "spend": spend_pd,
+                "clicks": clicks_pd,
+                "conversions": convs_pd,
+                "impressions": clicks_pd * 13,
+                "cpa": round(spend_pd / convs_pd, 2) if convs_pd else spend_pd,
+                "cvr": round((convs_pd / clicks_pd) * 100, 2),
+                "revenue": revenue_pd,
+                "bounce_rate": 0.88,
+                "http_status": 402,
+                "latency_ms": random.randint(380, 460),
+                "pixel_fires": convs_pd,
+                "unique_ips": clicks_pd,
+                "is_anomaly": True,
+                "anomaly_score": 0.958,
+                "active_anomaly": "PAYMENT_DECLINE"
+            }
+            self._update_diagnostic_for_payment_decline(tick)
+
+        elif self.active_anomaly == "LATENCY_SPIKE":
+            # The product API is answering, just far too slowly. Responses are
+            # 200s, so nothing looks broken to an uptime check -- but most
+            # sessions abandon before the page paints, so traffic and
+            # conversions both fall away while spend continues.
+            clicks_ls = random.randint(8, 16)
+            spend_ls = round(random.uniform(120.0, 175.0), 2)
+            convs_ls = random.choice([0, 0, 1, 1, 2])
+            revenue_ls = round(convs_ls * random.uniform(40.0, 58.0), 2)
+            tick = {
+                "tick_id": self.tick_counter,
+                "record_id": rec_id,
+                "timestamp": ts,
+                "campaign_id": "CMP_0002",
+                "use_case": "Search_NonBrand",
+                "spend": spend_ls,
+                "clicks": clicks_ls,
+                "conversions": convs_ls,
+                "impressions": clicks_ls * 15,
+                "cpa": round(spend_ls / convs_ls, 2) if convs_ls else spend_ls,
+                "cvr": round((convs_ls / clicks_ls) * 100, 2),
+                "revenue": revenue_ls,
+                "bounce_rate": 0.91,
+                "http_status": 200,
+                "latency_ms": random.randint(8200, 9800),
+                "pixel_fires": convs_ls,
+                "unique_ips": clicks_ls,
+                "is_anomaly": True,
+                "anomaly_score": 0.874,
+                "active_anomaly": "LATENCY_SPIKE"
+            }
+            self._update_diagnostic_for_latency_spike(tick)
+
         else:
             # Natural stream from dataset: Zero anomalies below record 35.
             # Demonstration anomaly checkpoints ONLY trigger above record 35.
@@ -595,6 +664,45 @@ class CampaignSimulator:
             "primary_action": f"Lower Target CPA Bids & Cap Max CPC (<${target_cpa:.2f})",
             "recommended_action_code": "LOWER_BIDS",
             "secondary_actions": ["Exclude High-Cost Keyword Clusters", "Reallocate Spend to Retargeting"]
+        }
+
+    def _update_diagnostic_for_payment_decline(self, tick: Dict[str, Any]):
+        self.pipeline_status = "ANOMALY_CONFIRMED"
+        brand = getattr(self, "active_brand", "Nike")
+        url_dest = "/checkout/in-app-purchase" if brand == "Apple" else ("/checkout/premium-subscribe" if brand == "Spotify" else "/checkout/payment-gateway")
+        risk = round(tick["spend"] * 9, 2)
+        self.latest_diagnostic = {
+            "anomaly_id": f"ANOM_PAYDECL_{tick['tick_id']}",
+            "scenario": "PAYMENT_DECLINE",
+            "title": f"Payment Processor Declining Valid Cards ({brand})",
+            "severity": "🔴 CRITICAL",
+            "badge_color": "#ef4444",
+            "confidence": 0.958,
+            "root_cause": f"Payment processor is returning HTTP 402 on {url_dest} with a 71% decline rate against valid cards. The storefront is healthy and ads keep serving, so {brand} continues paying for clicks that reach payment and are refused.",
+            "impact_summary": f"Spend Continuing: ${tick['spend']:.2f}/tick | {tick['conversions']} Conversions | HTTP 402 Declines",
+            "financial_risk_usd": risk,
+            "primary_action": f"Pause {brand} Campaign Budget Until Processor Recovers",
+            "recommended_action_code": "PAUSE_BUDGET",
+            "secondary_actions": ["Escalate to Payments Team", "Fail Over to Secondary Processor"]
+        }
+
+    def _update_diagnostic_for_latency_spike(self, tick: Dict[str, Any]):
+        self.pipeline_status = "ANOMALY_CONFIRMED"
+        brand = getattr(self, "active_brand", "Nike")
+        risk = round(tick["spend"] * 6, 2)
+        self.latest_diagnostic = {
+            "anomaly_id": f"ANOM_LATENCY_{tick['tick_id']}",
+            "scenario": "LATENCY_SPIKE",
+            "title": f"Severe Product API Latency ({brand})",
+            "severity": "🟠 HIGH WARNING",
+            "badge_color": "#f59e0b",
+            "confidence": 0.874,
+            "root_cause": f"Product API p95 latency reached {tick['latency_ms']}ms while still returning HTTP 200, so uptime monitoring reports the site as healthy. {tick['bounce_rate']*100:.0f}% of {brand} sessions abandon before first paint, and paid traffic is billed for every one of them.",
+            "impact_summary": f"Degraded Delivery: {tick['latency_ms']}ms p95 | {tick['conversions']} Conversions | {tick['bounce_rate']*100:.0f}% Bounce",
+            "financial_risk_usd": risk,
+            "primary_action": f"Throttle {brand} Bids Until Latency Recovers",
+            "recommended_action_code": "LOWER_BIDS",
+            "secondary_actions": ["Escalate to Platform Engineering", "Enable CDN Edge Caching on Product Routes"]
         }
 
     def inject_anomaly(self, scenario: str) -> Dict[str, Any]:

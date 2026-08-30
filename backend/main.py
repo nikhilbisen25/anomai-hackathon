@@ -12,7 +12,7 @@ import os
 import time
 from datetime import datetime
 import duckdb
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 # Local imports
 from backend.agents.orchestrator import run_agentic_flow
@@ -23,11 +23,12 @@ from backend.integrations.gemini import get_ai_diagnostic, apply_vertex_narrativ
 from backend.schemas.models import (
     OrchestrateRequest, ExecuteActionRequest, RunCustomQueryRequest,
     MockInjectRequest, MockRemediateRequest, MockToggleAutoRequest,
-    GuardrailsSettingsRequest, SwitchAccountRequest
+    GuardrailsSettingsRequest, SwitchAccountRequest, StagedRemediateRequest
 )
 
 app = FastAPI(title="Anomaly Engine API")
 
+from backend.agents import remediation_plans
 from backend.routers.channels import router as channels_router
 from backend.routers.auth_api import router as auth_router
 
@@ -190,6 +191,103 @@ async def mock_remediate(req: MockRemediateRequest, user: Dict[str, Any] = Depen
 DATA_CACHE: Dict[str, Any] = {}
 DATA_CACHE_TTL_SECONDS = float(os.environ.get("ANOMAI_DATA_CACHE_TTL", "20"))
 FLOW_CACHE: Dict[str, Any] = {}
+
+# --- Staged remediation (ANOMAI_APPROVAL_FLOW_ENABLED, default off) ----------
+#
+# The one-click path above stays exactly as it was. These two routes add a
+# review step in front of it: the operator is shown the discrete steps the
+# agent would take, approves a subset, and only then does anything run.
+#
+# Both 404 when the flag is off, so with the default configuration the feature
+# is not merely hidden in the UI -- it is not reachable.
+
+
+def _require_approval_flow() -> None:
+    if not remediation_plans.approval_flow_enabled():
+        raise HTTPException(
+            status_code=404,
+            detail="Staged remediation is disabled. Set ANOMAI_APPROVAL_FLOW_ENABLED=1 to enable it.",
+        )
+
+
+@app.get("/api/remediation_plan")
+async def get_remediation_plan(
+    action_code: str = "PAUSE_BUDGET",
+    alert_id: Optional[str] = None,
+    campaign_id: Optional[str] = None,
+    user: Dict[str, Any] = Depends(current_user),
+):
+    """The steps Agent_04 would take for this action code, for operator review."""
+    _require_approval_flow()
+    return remediation_plans.plan_for(
+        action_code, {"alert_id": alert_id, "campaign_id": campaign_id}
+    )
+
+
+@app.post("/api/mock/remediate_staged")
+async def mock_remediate_staged(
+    req: StagedRemediateRequest, user: Dict[str, Any] = Depends(current_user)
+):
+    """Execute an operator-approved subset of a remediation plan.
+
+    The simulator is only advanced when at least one write was approved. A
+    review where every write was declined still produces a ledger entry -- the
+    decision not to act is itself worth recording -- but leaves the incident
+    open rather than marking it mitigated.
+    """
+    _require_approval_flow()
+    try:
+        result = remediation_plans.execute_plan(
+            req.action_code,
+            req.approved_steps,
+            {"alert_id": req.alert_id, "campaign_id": req.campaign_id},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    approver = user.get("email") or "unknown"
+
+    if result["state_changing"]:
+        state = SIMULATOR.remediate(
+            req.action_code,
+            triggered_by=req.triggered_by,
+            alert_id=req.alert_id,
+            campaign_id=req.campaign_id,
+        )
+        # Annotate the receipt the simulator just wrote with what was actually
+        # approved, so the ledger records the review and not just the outcome.
+        receipt = SIMULATOR.latest_receipt
+        if receipt is not None:
+            receipt["approval"] = {
+                "mode": "staged_review",
+                "approved_by": approver,
+                "steps_executed": result["executed"],
+                "steps_declined": result["declined"],
+                "writes_executed": result["writes_executed"],
+                "high_risk_executed": result["high_risk_executed"],
+                "declined_steps": [
+                    s["id"] for s in result["steps"] if s["outcome"] == "skipped"
+                ],
+                "simulated": True,
+            }
+    else:
+        state = SIMULATOR.get_full_state()
+
+    log_execution(
+        "Staged Remediation",
+        f"Plan.execute(action={req.action_code}, approved={result['executed']}/"
+        f"{result['executed'] + result['declined']})",
+        result.get("executed", 0) * 0.4,
+        result.get("executed", 0),
+    )
+
+    return {
+        "status": "success",
+        "approved_by": approver,
+        "result": result,
+        "sim_state": state,
+    }
+
 
 @app.post("/api/switch_account")
 async def switch_account_endpoint(req: SwitchAccountRequest, user: Dict[str, Any] = Depends(current_user)):
@@ -481,6 +579,9 @@ async def get_ai_status(user: Dict[str, Any] = Depends(current_user)):
 
     status = vertex_diagnostics.status()
     status["env_file_vars_loaded"] = _config.LOADED_COUNT
+    # The dashboard uses this to decide whether to offer the staged-review
+    # button at all, rather than probing a route that 404s when the flag is off.
+    status["approval_flow_enabled"] = remediation_plans.approval_flow_enabled()
     return status
 
 

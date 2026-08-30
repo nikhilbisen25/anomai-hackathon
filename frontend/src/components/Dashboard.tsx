@@ -3,6 +3,8 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useTheme } from "next-themes";
 import DataSources from "@/components/DataSources";
+import HowItWorks from "@/components/HowItWorks";
+import RemediationReview from "@/components/RemediationReview";
 import { getUser, clearSession } from "@/lib/session";
 import { OverviewSkeleton, OrchestrationSkeleton, AlertsSkeleton, CampaignsSkeleton, AuditSkeleton, SettingsSkeleton } from "@/components/Skeletons";
 import SimulatorView from "@/components/SimulatorView";
@@ -11,10 +13,10 @@ import Link from "next/link";
 import useSWR from "swr";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Brush, AreaChart, Area
+  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Brush, AreaChart, Area, ReferenceArea
 } from "recharts";
 import { 
-  ArrowUpDown, Filter, ChevronUp, Bug, ShoppingCart, Lock, PanelLeftClose, PanelLeftOpen, Moon, Sun, LayoutDashboard, Users, Megaphone, BellRing, Network, FileCode2, Sliders,
+  ArrowUpDown, BookOpen, Filter, ChevronUp, Bug, ShoppingCart, Lock, PanelLeftClose, PanelLeftOpen, Moon, Sun, LayoutDashboard, Users, Megaphone, BellRing, Network, FileCode2, Sliders,
   Activity, AlertTriangle, ShieldCheck, Zap, Terminal, Database, 
   ActivitySquare, Play, Pause, RefreshCw, Server, Search, CheckCircle2, ShieldAlert,
   Settings, Layers, Cpu, ArrowRight, Check, X, Plus, Bell, ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownLeft, Clock,
@@ -221,74 +223,6 @@ interface DynamicAlert {
   actor?: string;
 }
 
-export default function Dashboard() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const activePage = useMemo(() => {
-    if (!pathname) return 'overview';
-    const parts = pathname.split('/').filter(Boolean);
-    if (parts.length >= 2 && parts[0] === 'admin') {
-      return parts[1];
-    }
-    return parts[parts.length - 1] || 'overview';
-  }, [pathname]);
-
-  const sessionUser = typeof window !== "undefined" ? getUser() : null;
-  // Scope comes from the server-issued session, so a marketer opens on their
-  // own brand instead of Nike (which the API would refuse anyway).
-  const allowedBrands: string[] = sessionUser?.scope?.brands?.length
-    ? sessionUser.scope.brands
-    : ["Nike", "Apple", "Spotify"];
-  const [activeClient, setActiveClient] = useState(allowedBrands[0] || "Nike");
-  const [userRole, setUserRole] = useState<"admin" | "marketer" | "client">("admin");
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notificationBrandFilter, setNotificationBrandFilter] = useState("ALL");
-  const [isRegisterCampaignOpen, setIsRegisterCampaignOpen] = useState(false);
-  const [registeredCampaigns, setRegisteredCampaigns] = useState<any[]>([]);
-  const [newCmpName, setNewCmpName] = useState("");
-  const [newCmpChannel, setNewCmpChannel] = useState("Search_Brand");
-  const [newCmpBudget, setNewCmpBudget] = useState(25000);
-  const [newCmpCpa, setNewCmpCpa] = useState(22.50);
-  const [newCmpUrl, setNewCmpUrl] = useState("");
-  const [uploadedCsvName, setUploadedCsvName] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Role and tenant come from the server-issued session, not from free-form
-    // localStorage keys. The previous version read "anomai_user_role" directly,
-    // so anyone could type admin into devtools and get the admin chrome.
-    const user = getUser();
-    if (!user) return;
-    setUserRole(user.role as any);
-    const brand = user.scope?.brands?.[0];
-    if (brand) setActiveClient(brand);
-  }, []);
-
-  const currentBrandProfile = useMemo(() => {
-    const base = BRAND_PROFILES[activeClient] || BRAND_PROFILES["Nike"];
-    const extraForBrand = registeredCampaigns.filter(c => c.brand === activeClient);
-    return {
-      ...base,
-      campaigns: [...extraForBrand, ...base.campaigns]
-    };
-  }, [activeClient, registeredCampaigns]);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedChannel, setSelectedChannel] = useState("ALL");
-  const [alertTabFilter, setAlertTabFilter] = useState("critical");
-  const [alertFleetFilter, setAlertFleetFilter] = useState("ALL");
-  const [resolvedAlertIds, setResolvedAlertIds] = useState<string[]>([]);
-  const [selectedAlertDetail, setSelectedAlertDetail] = useState<any | null>(null);
-  const [globalToast, setGlobalToast] = useState<{ message: string; type?: string } | null>(null);
-  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const showGlobalToast = (message: string, type: string = "success") => {
-    setGlobalToast({ message, type });
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => {
-      setGlobalToast(null);
-    }, 3500);
-  };
-
 // Global Web Audio Context Singleton with auto-unlock
 let globalAudioCtx: AudioContext | null = null;
 const getAudioContext = () => {
@@ -426,6 +360,80 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
     }
   } catch {}
 };
+
+export default function Dashboard() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const activePage = useMemo(() => {
+    if (!pathname) return 'overview';
+    const parts = pathname.split('/').filter(Boolean);
+    if (parts.length >= 2 && parts[0] === 'admin') {
+      return parts[1];
+    }
+    return parts[parts.length - 1] || 'overview';
+  }, [pathname]);
+
+  // Declared here rather than further down: the chart memos below read
+  // resolvedTheme, and a `const` referenced before its declaration is a
+  // temporal-dead-zone throw, not a hoist.
+  const { theme, setTheme, resolvedTheme } = useTheme();
+
+  const sessionUser = typeof window !== "undefined" ? getUser() : null;
+  // Scope comes from the server-issued session, so a marketer opens on their
+  // own brand instead of Nike (which the API would refuse anyway).
+  const allowedBrands: string[] = sessionUser?.scope?.brands?.length
+    ? sessionUser.scope.brands
+    : ["Nike", "Apple", "Spotify"];
+  const [activeClient, setActiveClient] = useState(allowedBrands[0] || "Nike");
+  const [userRole, setUserRole] = useState<"admin" | "marketer" | "client">("admin");
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notificationBrandFilter, setNotificationBrandFilter] = useState("ALL");
+  const [isRegisterCampaignOpen, setIsRegisterCampaignOpen] = useState(false);
+  const [registeredCampaigns, setRegisteredCampaigns] = useState<any[]>([]);
+  const [newCmpName, setNewCmpName] = useState("");
+  const [newCmpChannel, setNewCmpChannel] = useState("Search_Brand");
+  const [newCmpBudget, setNewCmpBudget] = useState(25000);
+  const [newCmpCpa, setNewCmpCpa] = useState(22.50);
+  const [newCmpUrl, setNewCmpUrl] = useState("");
+  const [uploadedCsvName, setUploadedCsvName] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Role and tenant come from the server-issued session, not from free-form
+    // localStorage keys. The previous version read "anomai_user_role" directly,
+    // so anyone could type admin into devtools and get the admin chrome.
+    const user = getUser();
+    if (!user) return;
+    setUserRole(user.role as any);
+    const brand = user.scope?.brands?.[0];
+    if (brand) setActiveClient(brand);
+  }, []);
+
+  const currentBrandProfile = useMemo(() => {
+    const base = BRAND_PROFILES[activeClient] || BRAND_PROFILES["Nike"];
+    const extraForBrand = registeredCampaigns.filter(c => c.brand === activeClient);
+    return {
+      ...base,
+      campaigns: [...extraForBrand, ...base.campaigns]
+    };
+  }, [activeClient, registeredCampaigns]);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedChannel, setSelectedChannel] = useState("ALL");
+  const [alertTabFilter, setAlertTabFilter] = useState("critical");
+  const [alertFleetFilter, setAlertFleetFilter] = useState("ALL");
+  const [resolvedAlertIds, setResolvedAlertIds] = useState<string[]>([]);
+  const [selectedAlertDetail, setSelectedAlertDetail] = useState<any | null>(null);
+  const [globalToast, setGlobalToast] = useState<{ message: string; type?: string } | null>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const showGlobalToast = (message: string, type: string = "success") => {
+    setGlobalToast({ message, type });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setGlobalToast(null);
+    }, 3500);
+  };
+
 
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [soundTone, setSoundTone] = useState<string>("glass");
@@ -585,7 +593,6 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
   const [incidentFilter, setIncidentFilter] = useState("all");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
-  const isTabTransitioning = false;
   const [streamSpeed, setStreamSpeed] = useState<number>(1);
   const [isStreamPaused, setIsStreamPaused] = useState<boolean>(false);
   const [isSqlModalOpen, setIsSqlModalOpen] = useState<boolean>(false);
@@ -595,16 +602,33 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
   const [auditCurrentPage, setAuditCurrentPage] = useState(1);
   const [auditPageSize, setAuditPageSize] = useState(10);
   const [tableStreamMode, setTableStreamMode] = useState<"live" | "warehouse">("live");
+  // Staged remediation review. `null` = closed. Offered only when the server
+  // reports ANOMAI_APPROVAL_FLOW_ENABLED, so the default build is unchanged.
+  const [reviewTarget, setReviewTarget] = useState<{ actionCode: string; alertId?: string; campaignId?: string } | null>(null);
 
   const simInterval = isStreamPaused ? 0 : Math.max(100, Math.round(1500 / streamSpeed));
-  const { data: metrics, mutate: mutateMetrics } = useSWR(`/api/data?dataset=client_${activeClient.toLowerCase()}.csv`, fetcher, { refreshInterval: isStreamPaused ? 0 : 3000 });
-  const { data: flowStatus, mutate: mutateFlow } = useSWR(`/api/agent_flow_status?dataset=client_${activeClient.toLowerCase()}.csv`, fetcher, { refreshInterval: isStreamPaused ? 0 : 3000 });
-  const { data: simState, mutate: mutateSim } = useSWR("/api/mock/state", fetcher, { 
+  const { data: metrics, mutate: mutateMetrics, isLoading: metricsLoading } = useSWR(`/api/data?dataset=client_${activeClient.toLowerCase()}.csv`, fetcher, { refreshInterval: isStreamPaused ? 0 : 3000 });
+  const { data: flowStatus, mutate: mutateFlow, isLoading: flowLoading } = useSWR(`/api/agent_flow_status?dataset=client_${activeClient.toLowerCase()}.csv`, fetcher, { refreshInterval: isStreamPaused ? 0 : 3000 });
+  const { data: simState, mutate: mutateSim, isLoading: simLoading } = useSWR("/api/mock/state", fetcher, { 
     refreshInterval: simInterval,
     dedupingInterval: 0,
     revalidateOnFocus: false,
     revalidateOnReconnect: false
   });
+
+  // Gates the six skeleton screens. Previously hardcoded `false`, which made
+  // every skeleton in Skeletons.tsx unreachable and let first paint render the
+  // DEFAULT_NIKE_* fallbacks as if they were real data.
+  //
+  // `isLoading` is true only while a first request for the current SWR key is
+  // in flight, so it also fires on a brand switch (the key carries the brand).
+  // It goes false as soon as a request settles -- including when `fetcher`
+  // resolves to null against a dead backend -- so an unreachable API falls
+  // through to the existing render path rather than pinning a skeleton forever.
+  const isTabTransitioning = metricsLoading || flowLoading || simLoading;
+
+  const { data: aiStatus } = useSWR("/api/ai_status", fetcher, { refreshInterval: 0 });
+  const approvalFlowEnabled = Boolean(aiStatus?.approval_flow_enabled);
 
   // Play audio chime & trigger auto-remediation delay whenever an anomaly is detected in the stream
   const lastProcessedAnomalyTickRef = useRef<number | null>(null);
@@ -966,6 +990,34 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
     return allChartData.slice(-20);
   }, [allChartData]);
 
+  // Recharts renders the tooltip in a portal, so it cannot inherit `dark:`
+  // classes from the chart container -- the style has to be computed. Two of
+  // these were hardcoded white-on-dark-text, which rendered a glaring white
+  // box over the dark theme.
+  const isDarkChart = resolvedTheme === "dark";
+  const chartTooltipStyle = useMemo(() => ({
+    backgroundColor: isDarkChart ? "#1f1f1f" : "#ffffff",
+    borderColor: isDarkChart ? "#3a3a3a" : "#E2E8F0",
+    borderRadius: "16px",
+    fontSize: "11px",
+    color: isDarkChart ? "#f9fafb" : "#0F172A",
+    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.25)",
+  }), [isDarkChart]);
+
+  // The contiguous run of anomalous ticks currently on screen, so the charts
+  // can shade the incident instead of leaving the operator to infer it from
+  // the shape of a line.
+  const incidentBand = useMemo(() => {
+    const flagged = overviewChartData
+      .map((d: any, i: number) => (d.is_anomaly ? i : -1))
+      .filter((i: number) => i >= 0);
+    if (flagged.length === 0) return null;
+    return {
+      from: overviewChartData[flagged[0]]?.timestamp,
+      to: overviewChartData[flagged[flagged.length - 1]]?.timestamp,
+    };
+  }, [overviewChartData]);
+
   const [expandedChart, setExpandedChart] = useState<'spend_cpa' | 'clicks_conv' | null>(null);
   const [panOffset, setPanOffset] = useState<number>(0);
   const isDraggingChartRef = useRef(false);
@@ -1260,7 +1312,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
   const [isLoading, setIsLoading] = useState(false);
   const [contamination, setContamination] = useState(0.15);
   const [selectedAgentIndex, setSelectedAgentIndex] = useState<number | null>(0);
-  const { theme, setTheme } = useTheme();
+
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -1421,6 +1473,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
         <div className="flex-1 px-3 space-y-1">
           {[
             { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+            { id: 'how-it-works', label: 'How It Works', icon: BookOpen },
             { id: 'orchestration', label: 'Orchestration', icon: Network },
             { id: 'alerts', label: 'Alerts', icon: BellRing, badge: unmitigatedAlertCount > 0 ? unmitigatedAlertCount : undefined },
             { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
@@ -1506,6 +1559,7 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
         <header className="px-8 py-6 flex justify-between items-center sticky top-0 z-10 bg-white/80 dark:bg-[#111111]/80 backdrop-blur-md border-b border-gray-300 dark:border-[#3a3a3a]">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2.5">
             {activePage === 'overview' && 'Campaign Overview & Telemetry'}
+            {activePage === 'how-it-works' && 'How AnomAI Works'}
             {activePage === 'orchestration' && 'Multi-Agent Pipeline & DAG Orchestration'}
             {activePage === 'alerts' && 'Incident Triage & Human-in-the-Loop Approvals'}
             {activePage === 'campaigns' && 'Campaign Fleet Performance Monitor'}
@@ -1856,10 +1910,19 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                         interval="preserveStartEnd" 
                         minTickGap={32}
                       />
-                      <YAxis stroke="#94A3B8" tick={{ fill: '#64748B', fontSize: 10 }} tickFormatter={(val) => `$${val}`} tickLine={false} domain={['auto', 'auto']} />
-                      <RechartsTooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#E2E8F0', borderRadius: '16px', fontSize: '11px', color: '#0F172A', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)' }} />
-                      <Area type="monotone" dataKey="spend" name="Spend ($)" stroke="#78D639" strokeWidth={2.5} fill="url(#spendGradOverview)" dot={{ r: 2 }} isAnimationActive={false} />
-                      <Line type="monotone" dataKey="cpa" name="CPA ($)" stroke="#0284C7" strokeWidth={1.5} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+                      {/* Spend and CPA differ by an order of magnitude at
+                          baseline (~$450 vs ~$41), so on a shared axis the CPA
+                          line sat flat on the floor. Separate axes make both
+                          readable, and during a 500 outage -- where cpa == spend
+                          -- they no longer draw exactly on top of each other. */}
+                      <YAxis yAxisId="left" stroke="#94A3B8" tick={{ fill: '#64748B', fontSize: 10 }} tickFormatter={(val) => `$${val}`} tickLine={false} domain={['auto', 'auto']} />
+                      <YAxis yAxisId="right" orientation="right" stroke="#0284C7" tick={{ fill: '#0284C7', fontSize: 10 }} tickFormatter={(val) => `$${val}`} tickLine={false} domain={['auto', 'auto']} />
+                      <RechartsTooltip contentStyle={chartTooltipStyle} />
+                      {incidentBand && (
+                        <ReferenceArea yAxisId="left" x1={incidentBand.from} x2={incidentBand.to} fill="#EF4444" fillOpacity={0.09} stroke="#EF4444" strokeOpacity={0.25} />
+                      )}
+                      <Area yAxisId="left" type="monotone" dataKey="spend" name="Spend ($)" stroke="#78D639" strokeWidth={2.5} fill="url(#spendGradOverview)" dot={{ r: 2 }} isAnimationActive={false} />
+                      <Line yAxisId="right" type="monotone" dataKey="cpa" name="CPA ($)" stroke="#0284C7" strokeWidth={1.5} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -1914,10 +1977,19 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                         interval="preserveStartEnd" 
                         minTickGap={32}
                       />
-                      <YAxis stroke="#94A3B8" tick={{ fill: '#64748B', fontSize: 10 }} tickLine={false} domain={['auto', 'auto']} />
-                      <RechartsTooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#E2E8F0', borderRadius: '16px', fontSize: '11px', color: '#0F172A', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)' }} />
-                      <Area type="monotone" dataKey="clicks" name="Clicks" stroke="#A855F7" strokeWidth={2.5} fill="url(#clicksGradOverview)" dot={{ r: 2 }} isAnimationActive={false} />
-                      <Area type="monotone" dataKey="conversions" name="Conversions" stroke="#78D639" strokeWidth={2.5} fill="url(#convGradOverview)" dot={{ r: 2 }} isAnimationActive={false} />
+                      {/* Conversions run 0-3 against clicks in the tens or --
+                          under a bot flood -- the thousands. Sharing one axis
+                          pinned the conversions line flat against zero, which
+                          is exactly the series an operator is watching during
+                          a checkout or payment incident. */}
+                      <YAxis yAxisId="left" stroke="#A855F7" tick={{ fill: '#A855F7', fontSize: 10 }} tickLine={false} domain={['auto', 'auto']} />
+                      <YAxis yAxisId="right" orientation="right" stroke="#78D639" tick={{ fill: '#78D639', fontSize: 10 }} tickLine={false} allowDecimals={false} domain={[0, 'auto']} />
+                      <RechartsTooltip contentStyle={chartTooltipStyle} />
+                      {incidentBand && (
+                        <ReferenceArea yAxisId="left" x1={incidentBand.from} x2={incidentBand.to} fill="#EF4444" fillOpacity={0.09} stroke="#EF4444" strokeOpacity={0.25} />
+                      )}
+                      <Area yAxisId="left" type="monotone" dataKey="clicks" name="Clicks" stroke="#A855F7" strokeWidth={2.5} fill="url(#clicksGradOverview)" dot={{ r: 2 }} isAnimationActive={false} />
+                      <Area yAxisId="right" type="monotone" dataKey="conversions" name="Conversions" stroke="#78D639" strokeWidth={2.5} fill="url(#convGradOverview)" dot={{ r: 2 }} isAnimationActive={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -3699,6 +3771,20 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
                               >
                                 <Zap size={14} fill="currentColor" /> Execute Mitigation Now
                               </button>
+
+                              {approvalFlowEnabled && (
+                                <button
+                                  onClick={() => setReviewTarget({
+                                    actionCode: alert.action_code || "PAUSE_BUDGET",
+                                    alertId: alert.id,
+                                    campaignId: alert.campaign,
+                                  })}
+                                  title="Review each step the agent would take, then approve a subset"
+                                  className="px-5 py-2.5 border-2 border-[#78D639] text-gray-900 dark:text-[#78D639] font-extrabold text-xs rounded-xl hover:bg-[#78D639]/10 transition-all flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <ShieldCheck size={14} /> Review Steps &amp; Approve
+                                </button>
+                              )}
                             </>
                           ) : (
                             <div className="flex flex-wrap items-center gap-2.5">
@@ -5463,10 +5549,30 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
         )
       )}
 
+      {activePage === 'how-it-works' && (
+        <div className="px-8 pt-6 pb-12 animate-in fade-in duration-300">
+          <HowItWorks />
+        </div>
+      )}
+
       {activePage === 'simulator' && (
         <div className="px-8 pt-6 pb-12 animate-in fade-in duration-300">
           <SimulatorView isStandalone={false} />
         </div>
+      )}
+
+      {reviewTarget && (
+        <RemediationReview
+          actionCode={reviewTarget.actionCode}
+          alertId={reviewTarget.alertId}
+          campaignId={reviewTarget.campaignId}
+          onClose={() => setReviewTarget(null)}
+          onComplete={(msg, mitigated) => {
+            if (mitigated && reviewTarget.alertId) markAlertsResolved([reviewTarget.alertId]);
+            mutateSim();
+            showGlobalToast(msg, mitigated ? "success" : "info");
+          }}
+        />
       )}
 
       {/* DUCKDB LIVE SQL QUERY INSPECTOR MODAL */}
