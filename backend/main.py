@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.auth import assert_dataset_allowed, current_user, scope_for
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 import os
 import time
 from datetime import datetime
@@ -28,11 +28,14 @@ from backend.schemas.models import (
 
 app = FastAPI(title="Anomaly Engine API")
 
+from backend.agents.remediation_plan import PLAN_STORE, gate_enabled, requires_review, summarise
 from backend.routers.channels import router as channels_router
+from backend.routers.remediation import router as remediation_router
 from backend.routers.auth_api import router as auth_router
 
 app.include_router(auth_router)
 app.include_router(channels_router)
+app.include_router(remediation_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -100,6 +103,38 @@ async def orchestrate_agents(req: OrchestrateRequest, user: Dict[str, Any] = Dep
 
 @app.post("/api/execute_action")
 async def execute_action(req: ExecuteActionRequest, user: Dict[str, Any] = Depends(current_user)):
+    # REMEDIATION_PLAN_GATE_ENABLED (default false) makes this endpoint honour
+    # SIMULATOR.execution_mode instead of always dispatching. With it off the
+    # behaviour below is exactly what it has always been: one click, immediate
+    # remediation. With it on, hybrid and manual mode stage a reviewable plan
+    # (backend/agents/remediation_plan.py) and dispatch nothing until the
+    # operator approves the steps that change something.
+    if gate_enabled() and requires_review(
+        getattr(SIMULATOR, "execution_mode", "hybrid"),
+        req.financial_risk_usd or 0.0,
+        getattr(SIMULATOR, "burn_threshold", 0.0),
+    ):
+        plan = PLAN_STORE.propose(
+            record_id=req.id,
+            action=req.action,
+            category=req.category,
+            financial_risk_usd=req.financial_risk_usd or 0.0,
+            execution_mode=getattr(SIMULATOR, "execution_mode", "hybrid"),
+            proposed_by=user.get("email", "Agent_04_Remediation"),
+        )
+        AUDIT_LOG.append({
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "record_id": req.id,
+            "action": req.action,
+            "status": "Staged for approval",
+        })
+        return JSONResponse(status_code=202, content={
+            "status": "staged",
+            "message": f"{summarise(plan)['awaiting_approval']} step(s) need approval before this runs.",
+            "plan": plan,
+            "summary": summarise(plan),
+        })
+
     act = {
         "id": req.id,
         "action": req.action,
@@ -179,6 +214,7 @@ async def mock_reset(user: Dict[str, Any] = Depends(current_user)):
     ACTIONS_TAKEN.clear()
     AUDIT_LOG.clear()
     DATA_CACHE.clear()
+    PLAN_STORE.clear()
     return SIMULATOR.reset_baseline()
 
 @app.post("/api/mock/remediate")

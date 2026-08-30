@@ -6,6 +6,7 @@ import DataSources from "@/components/DataSources";
 import { getUser, clearSession } from "@/lib/session";
 import { OverviewSkeleton, OrchestrationSkeleton, AlertsSkeleton, CampaignsSkeleton, AuditSkeleton, SettingsSkeleton } from "@/components/Skeletons";
 import SimulatorView from "@/components/SimulatorView";
+import FaultInjectionBar from "@/components/FaultInjectionBar";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import useSWR from "swr";
@@ -14,7 +15,7 @@ import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Brush, AreaChart, Area
 } from "recharts";
 import { 
-  ArrowUpDown, Filter, ChevronUp, Bug, ShoppingCart, Lock, PanelLeftClose, PanelLeftOpen, Moon, Sun, LayoutDashboard, Users, Megaphone, BellRing, Network, FileCode2, Sliders,
+  ArrowUpDown, Filter, ChevronUp, Bug, Lock, PanelLeftClose, PanelLeftOpen, Moon, Sun, LayoutDashboard, Users, Megaphone, BellRing, Network, FileCode2, Sliders,
   Activity, AlertTriangle, ShieldCheck, Zap, Terminal, Database, 
   ActivitySquare, Play, Pause, RefreshCw, Server, Search, CheckCircle2, ShieldAlert,
   Settings, Layers, Cpu, ArrowRight, Check, X, Plus, Bell, ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownLeft, Clock,
@@ -2088,120 +2089,18 @@ const playAlertSound = (type: "alert" | "success" = "alert", customTone?: string
             )}
 
             {/* INTERACTIVE FAULT INJECTION & STOREFRONT SIMULATION BAR */}
-            {/* INTERACTIVE FAULT INJECTION & STOREFRONT SIMULATION BAR */}
-            <div className="bg-white dark:bg-[#181818] rounded-3xl border border-slate-200/90 dark:border-[#3a3a3a] p-5 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#78D639]/15 text-slate-900 dark:text-[#78D639] flex items-center justify-center font-black shadow-sm">
-                  <Zap size={20} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider">Live Anomaly & Fault Injection Sandbox</span>
-                    <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${simState?.kpis?.active_http_status === 500 ? 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40 animate-pulse' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'}`}>
-                      HTTP {simState?.kpis?.active_http_status || 200} {simState?.kpis?.active_http_status === 500 ? 'OUTAGE' : 'HEALTHY'}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-[#A0A0A0] mt-0.5">
-                    Inject synthetic anomalies or place live test orders to demonstrate real-time multi-agent triage
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={async () => {
-                    await fetch("/api/mock/purchase", { method: "POST" });
-                    mutateSim();
-                    showGlobalToast(simState?.kpis?.active_http_status === 500 ? "Checkout Failed: 500 Outage!" : "Test Order Placed ($49.00)! Telemetry logged.", simState?.kpis?.active_http_status === 500 ? "error" : "success");
-                  }}
-                  className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-[#252525] dark:hover:bg-[#303030] text-xs font-bold text-slate-800 dark:text-white border border-slate-200 dark:border-[#3a3a3a] transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <ShoppingCart size={13} className="text-[#78D639]" /> Test Purchase ($49)
-                </button>
-
-                <button
-                  onClick={async () => {
-                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "500_OUTAGE" }) });
-                    mutateSim();
-                    showGlobalToast("Injected 500 Outage Anomaly!", "error");
-                  }}
-                  className="px-3 py-2 rounded-full bg-red-50 hover:bg-red-100 text-xs font-bold text-red-700 dark:bg-red-500/10 dark:hover:bg-red-500/20 dark:text-red-400 border border-red-200 dark:border-red-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  ⚡ 500 Outage
-                </button>
-
-                <button
-                  onClick={async () => {
-                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "BOT_FLOOD" }) });
-                    mutateSim();
-                    showGlobalToast("Injected Bot Click Flood!", "error");
-                  }}
-                  className="px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-800 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  🤖 Bot Flood
-                </button>
-
-                <button
-                  onClick={async () => {
-                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "PIXEL_LOOP" }) });
-                    mutateSim();
-                    showGlobalToast("Injected GTM Pixel Loop!", "info");
-                  }}
-                  className="px-3 py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:hover:bg-blue-500/20 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  🔁 Pixel Loop
-                </button>
-
-                <button
-                  onClick={async () => {
-                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "PAYMENT_DECLINE" }) });
-                    mutateSim();
-                    showGlobalToast("Injected Payment Processor Decline!", "error");
-                  }}
-                  className="px-3 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  💳 Payment Decline
-                </button>
-
-                <button
-                  onClick={async () => {
-                    await fetch("/api/mock/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: "LATENCY_SPIKE" }) });
-                    mutateSim();
-                    showGlobalToast("Injected Product API Latency Spike!", "info");
-                  }}
-                  className="px-3 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-500/10 dark:hover:bg-violet-500/20 dark:text-violet-400 border border-violet-200 dark:border-violet-500/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  🐌 Latency Spike
-                </button>
-
-                {/* Opens the customer-facing mirror of whatever is injected. Both
-                    read the same /api/mock/state, so they cannot disagree. */}
-                <a
-                  href="/storefront"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-full bg-slate-900 hover:bg-black text-xs font-bold text-white dark:bg-white dark:hover:bg-slate-200 dark:text-black border border-slate-900 dark:border-white transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  🛒 Open live storefront ↗
-                </a>
-
-                <button
-                  onClick={async () => {
-                    setResolvedAlertIds([]);
-                    if (typeof window !== "undefined") {
-                      localStorage.removeItem("anomai_resolved_alert_ids");
-                    }
-                    await fetch("/api/mock/reset", { method: "POST" });
-                    mutateSim();
-                    mutateMetrics();
-                    showGlobalToast("Telemetry stream reset to starting baseline", "info");
-                  }}
-                  className="px-3.5 py-2 rounded-full bg-gradient-to-r from-[#78D639] to-[#F5DF4D] text-black text-xs font-extrabold shadow-md shadow-[#78D639]/20 hover:scale-[1.02] transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw size={13} /> Reset Baseline
-                </button>
-              </div>
-            </div>
+            <FaultInjectionBar
+              simState={simState}
+              onMutated={mutateSim}
+              onReset={() => {
+                setResolvedAlertIds([]);
+                if (typeof window !== "undefined") {
+                  localStorage.removeItem("anomai_resolved_alert_ids");
+                }
+                mutateMetrics();
+              }}
+              showToast={showGlobalToast}
+            />
 
             {/* 3. VISUAL DATA BIFURCATION & METADATA BREAKDOWN (COINSTAX NEON STYLING) */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

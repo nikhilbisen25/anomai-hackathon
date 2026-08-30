@@ -9,6 +9,11 @@ class OrchestrateRequest(BaseModel):
 class ExecuteActionRequest(BaseModel):
     id: Any
     action: str
+    # Optional, and only read when REMEDIATION_PLAN_GATE_ENABLED is on: hybrid
+    # mode stages a plan when the money at stake clears the burn threshold, and
+    # `category` picks the playbook (backend/agents/remediation_playbook.py).
+    financial_risk_usd: Optional[float] = None
+    category: Optional[str] = None
 
 class RunCustomQueryRequest(BaseModel):
     sql: str
