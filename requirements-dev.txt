@@ -6,6 +6,9 @@
 pandas
 pytest
 
+# fastapi.testclient (tests/test_mock_endpoints.py) is built on httpx.
+httpx
+
 # Required ONLY when one of the ADK migration flags is true:
 #   ADK_DIAGNOSTICS_ENABLED  (Agent_03) - docs/01-agent03-adk-migration.md
 #   ADK_GOVERNANCE_ENABLED   (Agent_05) - docs/02-agent05-adk-migration.md
